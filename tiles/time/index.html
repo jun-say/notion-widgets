@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja" data-default-color="orange">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Tile</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@600;700&display=swap">
+<link rel="stylesheet" href="../tile.css">
+<script src="../tile.js"></script>
+<style>
+  .digits { font-weight: 600; font-size: min(64cqh, 27cqw); line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .digits .sec { font-size: .34em; letter-spacing: 0; margin-left: .18em; opacity: .55; }
+</style>
+</head>
+<body>
+<!-- options: ?sec=off  ?color=  ?frame=on  ?theme= -->
+<div class="tile center"><div class="digits" id="digits">--:--</div></div>
+<script>
+  var showSec = Tile.params.get("sec") !== "off";
+  Tile.every(function (p) {
+    document.getElementById("digits").innerHTML = p.hour + ":" + p.minute + (showSec ? '<span class="sec">' + p.second + "</span>" : "");
+  });
+</script>
+</body>
+</html>

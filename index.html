@@ -31,6 +31,22 @@
   </header>
 
   <section>
+    <h2>タイル（Tiles）</h2>
+    <p>ベントー時計のタイルを1枚ずつ使えるウィジェットです。Notionの列（カラム）に並べて、好きな組み合わせ・配置にできます。どのタイルも枠の大きさに合わせて伸び縮みします。</p>
+    <div class="wrap">
+      <table>
+        <tr><th>タイル</th><th>URL</th><th>専用オプション</th></tr>
+        <tr><td>デジタル時計</td><td><code class="u" data-p="tiles/time/">tiles/time/</code></td><td><code>?sec=off</code></td></tr>
+        <tr><td>日付</td><td><code class="u" data-p="tiles/date/">tiles/date/</code></td><td>—</td></tr>
+        <tr><td>アナログ時計</td><td><code class="u" data-p="tiles/analog/">tiles/analog/</code></td><td><code>?hands=orange</code> <code>?label=HOME</code></td></tr>
+        <tr><td>日の出・日の入り</td><td><code class="u" data-p="tiles/sun/">tiles/sun/</code></td><td><code>?city=osaka</code></td></tr>
+        <tr><td>今年の進み</td><td><code class="u" data-p="tiles/year/">tiles/year/</code></td><td>—</td></tr>
+      </table>
+    </div>
+    <p>全タイル共通：<code>?color=</code>（orange／blue／red／yellow／green／gray／white／black／navy、または#なしの16進数）、<code>?frame=on</code>（黒い枠を付ける）、<code>?theme=light|dark</code></p>
+  </section>
+
+  <section>
     <h2>ベントー時計（Bento）</h2>
     <p>デジタル・アナログの時計、日付、日の出／日の入り、今年の進みをタイルで並べます。枠の形に合わせて1列・2段・3段に組み替わります。</p>
     <iframe src="bento/" title="ベントー時計のプレビュー" loading="lazy"></iframe>
@@ -65,6 +81,7 @@
 <script>
   document.getElementById("clockUrl").textContent = new URL("clock/", location.href).href;
   document.getElementById("bentoUrl").textContent = new URL("bento/", location.href).href;
+  document.querySelectorAll("code.u").forEach(function (c) { c.textContent = new URL(c.dataset.p, location.href).href; });
 </script>
 </body>
 </html>

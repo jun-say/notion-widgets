@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja" data-default-color="blue">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Date Tile</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@600;700&display=swap">
+<link rel="stylesheet" href="../tile.css">
+<script src="../tile.js"></script>
+</head>
+<body>
+<!-- options: ?color=  ?frame=on  ?theme= -->
+<div class="tile">
+  <div class="stack">
+    <div class="small" id="month">--月</div>
+    <div class="big" id="day">--</div>
+    <div class="small" id="wday">---</div>
+  </div>
+</div>
+<script>
+  Tile.every(function (p) {
+    document.getElementById("month").textContent = p.m + "月";
+    document.getElementById("day").textContent = p.d;
+    document.getElementById("wday").textContent = Tile.WD[p.weekday];
+  });
+</script>
+</body>
+</html>

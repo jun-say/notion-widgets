@@ -1,0 +1,39 @@
+/* Shared look for single-tile widgets.
+   The tile fills the whole embed frame and is a size container,
+   so every tile scales with however large the Notion embed block is. */
+:root {
+  --page: #ffffff;
+  --bg: #1b1b1d;
+  --fg: #f2f2f0;
+  --sub: rgba(242, 242, 240, .55);
+  --font: "M PLUS 1", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #191919; color-scheme: dark; } }
+:root[data-theme="dark"] { --page: #191919; color-scheme: dark; }
+
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--page); font-family: var(--font); }
+
+.tile {
+  box-sizing: border-box;
+  height: 100%;
+  container-type: size;
+  background: var(--bg);
+  color: var(--fg);
+  border-radius: clamp(12px, 9vmin, 32px);
+  overflow: hidden;
+  display: flex;
+}
+.framed .tile { border: clamp(5px, 4vmin, 14px) solid #0c0c0d; border-radius: clamp(16px, 12vmin, 40px); }
+
+.center { align-items: center; justify-content: center; }
+.stack {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10cqmin 11cqmin;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.small { font-weight: 700; font-size: max(9px, min(14cqh, 14cqw)); line-height: 1.1; letter-spacing: .02em; }
+.big   { font-weight: 600; font-size: min(48cqh, 46cqw); line-height: .95; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.mid   { font-weight: 600; font-size: min(30cqh, 30cqw); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sub   { color: var(--sub); }

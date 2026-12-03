@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja" data-default-color="red">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year Tile</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@600;700&display=swap">
+<link rel="stylesheet" href="../tile.css">
+<script src="../tile.js"></script>
+</head>
+<body>
+<!-- options: ?color=  ?frame=on  ?theme= -->
+<div class="tile">
+  <div class="stack">
+    <div class="small" id="year">----年</div>
+    <div class="big" id="pct">--%</div>
+    <div class="small sub" id="left">残り--日</div>
+  </div>
+</div>
+<script>
+  Tile.every(function (p) {
+    var start = Date.UTC(p.y, 0, 1), end = Date.UTC(p.y + 1, 0, 1);
+    document.getElementById("year").textContent = p.y + "年";
+    document.getElementById("pct").textContent = Math.floor((Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi) - start) / (end - start) * 100) + "%";
+    document.getElementById("left").textContent = "残り" + (Math.round((end - Date.UTC(p.y, p.m - 1, p.d)) / 86400000) - 1) + "日";
+  });
+</script>
+</body>
+</html>

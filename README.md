@@ -2,6 +2,20 @@
 
 Notionのページに `/embed` で貼って使える、シンプルなウィジェット集です。GitHub Pagesで公開しています。
 
+## タイル（tiles）
+
+ベントー時計のタイルを1枚ずつ使えるウィジェット。Notionの列に並べて自由に配置できます。
+
+| タイル | URL | 専用オプション |
+|---|---|---|
+| デジタル時計 | `https://jun-say.github.io/notion-widgets/tiles/time/` | `?sec=off` |
+| 日付 | `https://jun-say.github.io/notion-widgets/tiles/date/` | — |
+| アナログ時計 | `https://jun-say.github.io/notion-widgets/tiles/analog/` | `?hands=orange` `?label=HOME` |
+| 日の出・日の入り | `https://jun-say.github.io/notion-widgets/tiles/sun/` | `?city=osaka` |
+| 今年の進み | `https://jun-say.github.io/notion-widgets/tiles/year/` | — |
+
+全タイル共通：`?color=`（orange / blue / red / yellow / green / gray / white / black / navy、または#なしの16進数）、`?frame=on`、`?theme=light|dark`
+
 ## ベントー時計（bento）
 
 デジタル・アナログ時計、日付、日の出／日の入り、今年の進みをタイルで並べたウィジェット。
