@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notion Widgets</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@500;700;900&display=swap">
+<style>
+  :root { --page: #ffffff; --ink: #1d2128; --muted: #6f7681; --line: #e1e4e9; --accent: #2f6fd6; --code: #f3f4f6; }
+  @media (prefers-color-scheme: dark) { :root { --page: #191919; --ink: #f0f2f5; --muted: #9aa1ac; --line: #34373c; --accent: #6aa0f2; --code: #232427; color-scheme: dark; } }
+  body { margin: 0; background: var(--page); color: var(--ink); font-family: "M PLUS 1", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; line-height: 1.7; }
+  main { max-width: 780px; margin: 0 auto; padding: 48px max(16px, env(safe-area-inset-left, 0px)) 64px; display: grid; gap: 32px; }
+  h1 { font-weight: 900; font-size: 2rem; margin: 0; letter-spacing: .02em; }
+  h2 { font-weight: 900; font-size: 1.25rem; margin: 0 0 8px; }
+  p { margin: 0; color: var(--muted); }
+  section { display: grid; gap: 14px; padding-top: 24px; border-top: 1px solid var(--line); }
+  iframe { width: 100%; height: 210px; border: 0; border-radius: 14px; }
+  code { background: var(--code); padding: 2px 6px; border-radius: 6px; font-size: .9em; word-break: break-all; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 700; color: var(--muted); }
+  .wrap { overflow-x: auto; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Notion Widgets</h1>
+    <p>Notionのページに <code>/embed</code> で貼って使える、シンプルなウィジェット集です。</p>
+  </header>
+
+  <section>
+    <h2>時計（Clock）</h2>
+    <p>日本時間の時刻・日付・曜日と、今年の進み具合を表示します。</p>
+    <iframe src="clock/" title="時計ウィジェットのプレビュー" loading="lazy"></iframe>
+    <p>埋め込み用URL：<code id="clockUrl">clock/</code></p>
+    <div class="wrap">
+      <table>
+        <tr><th>オプション</th><th>値</th><th>例</th></tr>
+        <tr><td>theme</td><td>auto（標準）／light／dark</td><td><code>?theme=dark</code></td></tr>
+        <tr><td>font</td><td>gothic（標準）／rounded（丸ゴシック）</td><td><code>?font=rounded</code></td></tr>
+        <tr><td>accent</td><td>アクセント色（#なしの16進数）</td><td><code>?accent=e0567a</code></td></tr>
+        <tr><td>year</td><td>on（標準）／off（年の進みを隠す）</td><td><code>?year=off</code></td></tr>
+      </table>
+    </div>
+    <p>組み合わせる場合は <code>&amp;</code> でつなぎます。例：<code>clock/?theme=dark&amp;font=rounded</code></p>
+  </section>
+</main>
+<script>
+  document.getElementById("clockUrl").textContent = new URL("clock/", location.href).href;
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@500;700;800;900&display=swap">
+<script>
+  /* URL options, e.g. ?theme=dark&font=rounded&accent=e0567a&year=off
+     theme : auto (default) | light | dark
+     font  : gothic (default) | rounded
+     accent: hex colour without #
+     year  : on (default) | off  — hides the year progress line */
+  (function () {
+    var q = new URLSearchParams(location.search), root = document.documentElement;
+    var theme = q.get("theme");
+    if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
+    if (q.get("font") === "rounded") {
+      var l = document.createElement("link");
+      l.rel = "stylesheet";
+      l.href = "https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap";
+      document.head.appendChild(l);
+      root.style.setProperty("--font-digits", '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", system-ui, sans-serif');
+      root.style.setProperty("--font-jp", '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", system-ui, sans-serif');
+    }
+    var accent = q.get("accent");
+    if (accent && /^[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(accent)) root.style.setProperty("--accent", "#" + accent);
+    if (q.get("year") === "off") root.classList.add("no-year");
+  })();
+</script>
+<style>
+  /* Layout: one quiet card — bold time on the left, bold date stacked on the right, a single year line underneath */
+  :root {
+    --page: #ffffff;
+    --card: #f3f4f6;
+    --ink: #1d2128;
+    --muted: #8b919b;
+    --track: #e1e4e9;
+    --accent: #2f6fd6;
+    --font-digits: "M PLUS 1", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+    --font-jp: "M PLUS 1", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --page: #191919; --card: #232427; --ink: #f0f2f5; --muted: #8f96a1; --track: #34373c; --accent: #6aa0f2; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --page: #191919; --card: #232427; --ink: #f0f2f5; --muted: #8f96a1; --track: #34373c; --accent: #6aa0f2; color-scheme: dark; }
+
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-jp);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 14px;
+    box-sizing: border-box;
+  }
+  .card {
+    max-width: 760px;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 24px 28px 20px;
+    display: grid;
+    gap: 18px;
+  }
+  .row { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+  .time {
+    font-family: var(--font-digits);
+    font-weight: 900;
+    font-size: clamp(3.2rem, 11vw, 5rem);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .time .colon { color: var(--accent); }
+  .date { display: grid; gap: 2px; min-width: 0; }
+  .date .md { font-weight: 900; font-size: clamp(1.5rem, 5vw, 2rem); letter-spacing: 0.02em; line-height: 1.1; }
+  .date .wd { font-weight: 700; font-size: 1rem; color: var(--muted); letter-spacing: 0.08em; }
+  .year { display: grid; gap: 8px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .meta { display: flex; justify-content: space-between; gap: 12px; font-size: .78rem; font-weight: 700; color: var(--muted); letter-spacing: .06em; }
+  .meta b { color: var(--ink); font-family: var(--font-digits); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .no-year .year { display: none; }
+</style>
+</head>
+<body>
+<div class="card" role="group" aria-label="現在時刻と日付">
+  <div class="row">
+    <div class="time" id="time">--<span class="colon">:</span>--</div>
+    <div class="date">
+      <div class="md" id="md">--月--日</div>
+      <div class="wd" id="wd">---</div>
+    </div>
+  </div>
+  <div class="year">
+    <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+    <div class="meta"><span id="pct">----年 --%</span><span>年末まで <b id="left">--</b> 日</span></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var WD = { Sun: "日曜日", Mon: "月曜日", Tue: "火曜日", Wed: "水曜日", Thu: "木曜日", Fri: "金曜日", Sat: "土曜日" };
+  var fmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short" });
+  var $ = function (id) { return document.getElementById(id); };
+  function tick() {
+    var p = {}; fmt.formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    var y = +p.year, m = +p.month, d = +p.day, h = +p.hour, mi = +p.minute;
+    $("time").innerHTML = p.hour + '<span class="colon">:</span>' + p.minute;
+    $("md").textContent = m + "月" + d + "日";
+    $("wd").textContent = WD[p.weekday] + "　令和" + (y - 2018) + "年";
+    var start = Date.UTC(y, 0, 1), end = Date.UTC(y + 1, 0, 1), now = Date.UTC(y, m - 1, d, h, mi);
+    var r = (now - start) / (end - start);
+    $("fill").style.width = (r * 100).toFixed(2) + "%";
+    $("pct").textContent = y + "年 " + Math.floor(r * 100) + "%";
+    $("left").textContent = Math.round((end - Date.UTC(y, m - 1, d)) / 86400000) - 1;
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
