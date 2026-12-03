@@ -47,42 +47,45 @@
   }
   :root[data-theme="dark"] { --page: #191919; --card: #232427; --ink: #f0f2f5; --muted: #8f96a1; --track: #34373c; --accent: #6aa0f2; color-scheme: dark; }
 
-  html, body { height: 100%; margin: 0; }
+  /* The card fills the whole embed frame; every size is derived from --u,
+     a unit based on the frame's width AND height, so the widget scales to
+     whatever size the embed block is dragged to. */
+  html, body { height: 100%; margin: 0; overflow: hidden; }
   body {
     background: var(--page);
     color: var(--ink);
     font-family: var(--font-jp);
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-block: 14px;
     box-sizing: border-box;
+    --u: min(1vw, 2.6vh);
   }
   .card {
-    max-width: 760px;
+    box-sizing: border-box;
+    height: 100%;
     background: var(--card);
-    border-radius: 14px;
-    padding: 24px 28px 20px;
+    border-radius: clamp(8px, calc(var(--u) * 1.6), 18px);
+    padding: calc(var(--u) * 3) calc(var(--u) * 3.6);
     display: grid;
-    gap: 18px;
+    align-content: center;
+    gap: calc(var(--u) * 2.2);
   }
-  .row { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+  .row { display: flex; align-items: center; gap: calc(var(--u) * 3.6); flex-wrap: wrap; }
   .time {
     font-family: var(--font-digits);
     font-weight: 900;
-    font-size: clamp(3.2rem, 11vw, 5rem);
+    font-size: max(2rem, calc(var(--u) * 13));
     line-height: 1;
     letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .time .colon { color: var(--accent); }
-  .date { display: grid; gap: 2px; min-width: 0; }
-  .date .md { font-weight: 900; font-size: clamp(1.5rem, 5vw, 2rem); letter-spacing: 0.02em; line-height: 1.1; }
-  .date .wd { font-weight: 700; font-size: 1rem; color: var(--muted); letter-spacing: 0.08em; }
-  .year { display: grid; gap: 8px; }
-  .bar { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
-  .meta { display: flex; justify-content: space-between; gap: 12px; font-size: .78rem; font-weight: 700; color: var(--muted); letter-spacing: .06em; }
+  .date { display: grid; gap: calc(var(--u) * .3); min-width: 0; }
+  .date .md { font-weight: 900; font-size: max(1.1rem, calc(var(--u) * 5)); letter-spacing: 0.02em; line-height: 1.1; }
+  .date .wd { font-weight: 700; font-size: max(.8rem, calc(var(--u) * 2.1)); color: var(--muted); letter-spacing: 0.08em; }
+  .year { display: grid; gap: calc(var(--u) * 1); }
+  .bar { height: max(4px, calc(var(--u) * .8)); border-radius: 99px; background: var(--track); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+  .meta { display: flex; justify-content: space-between; gap: 12px; font-size: max(.7rem, calc(var(--u) * 1.6)); font-weight: 700; color: var(--muted); letter-spacing: .06em; }
   .meta b { color: var(--ink); font-family: var(--font-digits); font-weight: 800; font-variant-numeric: tabular-nums; }
   .no-year .year { display: none; }
 </style>
