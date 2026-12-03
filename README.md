@@ -14,7 +14,7 @@ Notionのページに `/embed` で貼って使える、シンプルなウィジ�
 | 日の出・日の入り | `https://jun-say.github.io/notion-widgets/tiles/sun/` | `?city=osaka` |
 | 今年の進み | `https://jun-say.github.io/notion-widgets/tiles/year/` | — |
 
-全タイル共通：`?color=`（orange / blue / red / yellow / green / gray / white / black / navy、または#なしの16進数）、`?frame=on`、`?theme=light|dark`
+全タイル共通：`?font=rounded`（M PLUS Rounded 1c Black）、`?color=`（orange / blue / red / yellow / green / gray / white / black / navy、または#なしの16進数）、`?frame=on`、`?theme=light|dark`
 
 ## ベントー時計（bento）
 

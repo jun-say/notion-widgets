@@ -7,6 +7,8 @@
   --fg: #f2f2f0;
   --sub: rgba(242, 242, 240, .55);
   --font: "M PLUS 1", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --w-big: 600;
+  --w-small: 700;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #191919; color-scheme: dark; } }
 :root[data-theme="dark"] { --page: #191919; color-scheme: dark; }
@@ -33,7 +35,7 @@ body { background: var(--page); font-family: var(--font); }
   padding: 10cqmin 11cqmin;
   display: flex; flex-direction: column; justify-content: space-between;
 }
-.small { font-weight: 700; font-size: max(9px, min(14cqh, 14cqw)); line-height: 1.1; letter-spacing: .02em; }
-.big   { font-weight: 600; font-size: min(48cqh, 46cqw); line-height: .95; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.mid   { font-weight: 600; font-size: min(30cqh, 30cqw); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.small { font-weight: var(--w-small); font-size: max(9px, min(14cqh, 14cqw)); line-height: 1.1; letter-spacing: .02em; }
+.big   { font-weight: var(--w-big); font-size: min(48cqh, 46cqw); line-height: .95; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.mid   { font-weight: var(--w-big); font-size: min(30cqh, 30cqw); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .sub   { color: var(--sub); }

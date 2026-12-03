@@ -2,7 +2,8 @@
    URL options common to every tile:
      ?color=orange|blue|red|yellow|green|gray|white|black|<hex without #>
      ?theme=light|dark   (colour around the tile; follows the system by default)
-     ?frame=on           (adds the black bento frame around the tile) */
+     ?frame=on           (adds the black bento frame around the tile)
+     ?font=rounded       (M PLUS Rounded 1c, Black) */
 (function () {
   var q = new URLSearchParams(location.search);
   var root = document.documentElement;
@@ -43,6 +44,17 @@
   applyColor(root.getAttribute("data-default-color"));
   applyColor(q.get("color"));
   if (q.get("frame") === "on") root.classList.add("framed");
+
+  // ?font=rounded -> M PLUS Rounded 1c at its heaviest weight (Black 900)
+  if (q.get("font") === "rounded") {
+    var l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800;900&display=swap";
+    document.head.appendChild(l);
+    root.style.setProperty("--font", '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", system-ui, sans-serif');
+    root.style.setProperty("--w-big", "900");
+    root.style.setProperty("--w-small", "800");
+  }
 
   var fmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric",
     hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", weekday: "short" });
