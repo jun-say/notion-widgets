@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bento Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@500;600;700;800&display=swap">
+<script>
+  /* URL options: ?theme=light|dark  ?sec=off  ?city=tokyo|osaka|sapporo|fukuoka|naha */
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var t = q.get("theme");
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+<style>
+  /* Layout: a black bento frame that fills the embed. Wide frames: one row of five tiles.
+     Squarer frames: two rows (time + analog on top, date / sun / year below).
+     Every tile is a size container, so its type scales with the tile itself. */
+  :root {
+    --page: #ffffff;
+    --frame: #0c0c0d;
+    --tile-dark: #1b1b1d;
+    --tile-line: #2a2a2d;
+    --blue: #5cb6f2;
+    --orange: #ff9123;
+    --red: #ff4122;
+    --yellow: #ffd60a;
+    --ink: #0c0c0d;
+    --paper: #f2f2f0;
+    --muted: #8c8c92;
+    --hand: #3ee07a;
+    --font: "M PLUS 1", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #191919; color-scheme: dark; } }
+  :root[data-theme="dark"] { --page: #191919; color-scheme: dark; }
+
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { background: var(--page); font-family: var(--font); }
+
+  .frame {
+    box-sizing: border-box;
+    height: 100%;
+    background: var(--frame);
+    border-radius: clamp(14px, 6vmin, 34px);
+    padding: clamp(6px, 3.2vmin, 16px);
+    display: grid;
+    gap: clamp(5px, 2.6vmin, 12px);
+    grid-template-columns: 2.6fr 1.15fr 1fr 1fr 1.35fr;
+    grid-template-areas: "time date analog sun year";
+  }
+  @media (max-aspect-ratio: 3/1) {
+    .frame {
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1.25fr 1fr;
+      grid-template-areas: "time time analog" "date sun year";
+    }
+  }
+  @media (max-aspect-ratio: 1/1) {
+    .frame {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1.1fr 1fr 1fr;
+      grid-template-areas: "time time" "date analog" "sun year";
+    }
+  }
+
+  .tile {
+    container-type: size;
+    min-width: 0; min-height: 0;
+    border-radius: clamp(10px, 4.6vmin, 26px);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+  }
+  .t-time   { grid-area: time;   background: var(--orange); color: var(--ink); align-items: center; justify-content: center; }
+  .t-date   { grid-area: date;   background: var(--blue);   color: var(--ink); }
+  .t-analog { grid-area: analog; background: var(--tile-dark); align-items: center; justify-content: center; }
+  .t-sun    { grid-area: sun;    background: var(--tile-dark); color: var(--paper); box-shadow: inset 0 0 0 1px var(--tile-line); }
+  .t-year   { grid-area: year;   background: var(--red);    color: var(--ink); }
+
+  /* digital time */
+  .digits {
+    font-weight: 600;
+    font-size: min(64cqh, 27cqw);
+    line-height: 1;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .digits .sec { font-size: .34em; letter-spacing: 0; margin-left: .18em; opacity: .55; }
+
+  /* stacked text tiles */
+  .stack {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 9cqmin 10cqmin;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .small { font-weight: 700; font-size: max(9px, min(15cqh, 15cqw)); line-height: 1.1; letter-spacing: .02em; }
+  .big   { font-weight: 600; font-size: min(48cqh, 46cqw); line-height: .95; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .mid   { font-weight: 600; font-size: min(30cqh, 30cqw); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .dim   { opacity: .62; }
+
+  .sun-icon { width: min(36cqh, 40cqw); height: auto; display: block; }
+
+  /* analog */
+  .dial { width: 92cqmin; height: 92cqmin; display: block; }
+
+  @media (prefers-reduced-motion: reduce) { .hand { transition: none; } }
+</style>
+</head>
+<body>
+<div class="frame" role="group" aria-label="時計と今日の暦">
+  <div class="tile t-time"><div class="digits" id="digits">--:--</div></div>
+
+  <div class="tile t-date">
+    <div class="stack">
+      <div class="small" id="month">--月</div>
+      <div class="big" id="day">--</div>
+      <div class="small" id="wday">---</div>
+    </div>
+  </div>
+
+  <div class="tile t-analog">
+    <svg class="dial" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="98" fill="#0c0c0d" stroke="#2a2a2d" stroke-width="2"/>
+      <g id="ticks"></g>
+      <text x="100" y="62" text-anchor="middle" font-family="M PLUS 1, sans-serif" font-size="13" font-weight="700" fill="#8c8c92">TOKYO</text>
+      <line id="hh" class="hand" x1="100" y1="100" x2="100" y2="54" stroke="#3ee07a" stroke-width="7" stroke-linecap="round"/>
+      <line id="mh" class="hand" x1="100" y1="100" x2="100" y2="28" stroke="#3ee07a" stroke-width="5" stroke-linecap="round"/>
+      <line id="sh" class="hand" x1="100" y1="114" x2="100" y2="22" stroke="#ff4122" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="100" cy="100" r="6" fill="#f2f2f0"/>
+      <circle cx="100" cy="100" r="2.5" fill="#ff4122"/>
+    </svg>
+  </div>
+
+  <div class="tile t-sun">
+    <div class="stack">
+      <svg class="sun-icon" viewBox="0 0 48 32" aria-hidden="true">
+        <g stroke="#ffd60a" stroke-width="2.6" stroke-linecap="round" fill="none">
+          <path d="M24 2v6M10 9l4 4M38 9l-4 4M3 21h6M39 21h6"/>
+          <path id="arrow" d="M24 10l-3.5 3.5M24 10l3.5 3.5"/>
+          <path d="M13 21a11 11 0 0 1 22 0"/>
+          <path d="M3 27h42" stroke="#ff9123"/>
+        </g>
+      </svg>
+      <div>
+        <div class="small muted" id="sunLabel">日の入り</div>
+        <div class="mid" id="sunTime">--:--</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tile t-year">
+    <div class="stack">
+      <div class="small" id="yearLabel">----年</div>
+      <div class="big" id="yearPct">--%</div>
+      <div class="small dim" id="yearLeft">残り--日</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var showSec = q.get("sec") !== "off";
+  var CITIES = {
+    tokyo:   [35.6895, 139.6917, "TOKYO"],
+    osaka:   [34.6937, 135.5023, "OSAKA"],
+    sapporo: [43.0618, 141.3545, "SAPPORO"],
+    fukuoka: [33.5902, 130.4017, "FUKUOKA"],
+    naha:    [26.2124, 127.6809, "NAHA"]
+  };
+  var city = CITIES[q.get("city")] || CITIES.tokyo;
+  document.querySelector(".dial text").textContent = city[2];
+
+  // dial ticks
+  var g = document.getElementById("ticks"), NS = "http://www.w3.org/2000/svg";
+  for (var i = 0; i < 60; i++) {
+    var a = i * 6 * Math.PI / 180, major = i % 5 === 0;
+    var r1 = major ? 78 : 86, r2 = 92;
+    var l = document.createElementNS(NS, "line");
+    l.setAttribute("x1", 100 + r1 * Math.sin(a)); l.setAttribute("y1", 100 - r1 * Math.cos(a));
+    l.setAttribute("x2", 100 + r2 * Math.sin(a)); l.setAttribute("y2", 100 - r2 * Math.cos(a));
+    l.setAttribute("stroke", "#f2f2f0"); l.setAttribute("stroke-width", major ? 3.2 : 1.2);
+    l.setAttribute("stroke-linecap", "round");
+    g.appendChild(l);
+  }
+
+  var WD = { Sun: "日曜日", Mon: "月曜日", Tue: "火曜日", Wed: "水曜日", Thu: "木曜日", Fri: "金曜日", Sat: "土曜日" };
+  var fmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", weekday: "short" });
+  var $ = function (id) { return document.getElementById(id); };
+
+  // sunrise / sunset (NOAA approximation), returns minutes after JST midnight
+  function sunTimes(y, m, d, lat, lon) {
+    var rad = Math.PI / 180;
+    var N = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 86400000);
+    var gamma = 2 * Math.PI / 365 * (N - 1);
+    var eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
+      - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+    var decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma)
+      + 0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+    var ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl)) - Math.tan(lat * rad) * Math.tan(decl)) / rad;
+    var rise = 720 - 4 * (lon + ha) - eqt + 540;
+    var set = 720 - 4 * (lon - ha) - eqt + 540;
+    return [rise, set];
+  }
+  function hm(min) { min = Math.round(min); return Math.floor(min / 60) + ":" + ("0" + (min % 60)).slice(-2); }
+
+  var lastDay = "";
+  var sun = [0, 0];
+  function tick() {
+    var p = {}; fmt.formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    var y = +p.year, m = +p.month, d = +p.day, h = +p.hour, mi = +p.minute, s = +p.second;
+
+    $("digits").innerHTML = p.hour + ":" + p.minute + (showSec ? '<span class="sec">' + p.second + "</span>" : "");
+
+    var sa = s * 6, ma = mi * 6 + s * 0.1, ha = (h % 12) * 30 + mi * 0.5;
+    $("sh").setAttribute("transform", "rotate(" + sa + " 100 100)");
+    $("mh").setAttribute("transform", "rotate(" + ma + " 100 100)");
+    $("hh").setAttribute("transform", "rotate(" + ha + " 100 100)");
+
+    var key = y + "-" + m + "-" + d;
+    if (key !== lastDay) {
+      lastDay = key;
+      $("month").textContent = m + "月";
+      $("day").textContent = d;
+      $("wday").textContent = WD[p.weekday];
+      sun = sunTimes(y, m, d, city[0], city[1]);
+      $("yearLabel").textContent = y + "年";
+      var end = Date.UTC(y + 1, 0, 1);
+      $("yearLeft").textContent = "残り" + (Math.round((end - Date.UTC(y, m - 1, d)) / 86400000) - 1) + "日";
+    }
+
+    var now = h * 60 + mi;
+    var beforeRise = now < sun[0], afterSet = now >= sun[1];
+    var showRise = beforeRise || afterSet;
+    $("sunLabel").textContent = showRise ? "日の出" : "日の入り";
+    $("sunTime").textContent = hm(showRise ? sun[0] : sun[1]);
+    $("arrow").setAttribute("transform", showRise ? "" : "rotate(180 24 11.75)");
+
+    var start = Date.UTC(y, 0, 1), endY = Date.UTC(y + 1, 0, 1);
+    $("yearPct").textContent = Math.floor((Date.UTC(y, m - 1, d, h, mi) - start) / (endY - start) * 100) + "%";
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
