@@ -4,7 +4,7 @@ Notionのページに `/embed` で貼って使える、シンプルなウィジ�
 
 ## タイル（tiles）
 
-ベントー時計のタイルを1枚ずつ使えるウィジェット。Notionの列に並べて自由に配置できます。
+ベントー時計のタイルを1枚ずつ使えるウィジェット。Notionの列に並べて自由に配置できます。タイルは縦横比を保ったまま、埋め込み枠に収まる最大の大きさで表示されます（標準の比率：時計 2.4:1、今年の進み 1.2:1、ほかは 1:1）。
 
 | タイル | URL | 専用オプション |
 |---|---|---|
@@ -14,7 +14,7 @@ Notionのページに `/embed` で貼って使える、シンプルなウィジ�
 | 日の出・日の入り | `https://jun-say.github.io/notion-widgets/tiles/sun/` | `?city=osaka` |
 | 今年の進み | `https://jun-say.github.io/notion-widgets/tiles/year/` | — |
 
-全タイル共通：`?font=rounded`（M PLUS Rounded 1c Black）、`?color=`（orange / blue / red / yellow / green / gray / white / black / navy、または#なしの16進数）、`?frame=on`、`?theme=light|dark`
+全タイル共通：`?ratio=`（縦横比。例 `2:1`・`1.5`、枠いっぱいは `fill`）、`?min=` / `?max=`（タイルの高さの最小・最大をpxで）、`?align=left|center|right`、`?font=rounded`（M PLUS Rounded 1c Black）、`?color=`（orange / blue / red / yellow / green / gray / white / black / navy、または#なしの16進数）、`?frame=on`、`?theme=light|dark`
 
 ## ベントー時計（bento）
 

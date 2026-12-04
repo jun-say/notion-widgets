@@ -14,19 +14,38 @@
 :root[data-theme="dark"] { --page: #191919; color-scheme: dark; }
 
 html, body { height: 100%; margin: 0; overflow: hidden; }
-body { background: var(--page); font-family: var(--font); }
+body {
+  background: var(--page);
+  font-family: var(--font);
+  display: flex;
+  justify-content: var(--align-x, flex-start);
+  align-items: var(--align-y, flex-start);
+}
 
+/* Sizing: the tile keeps its aspect ratio (--r = width / height) and takes the
+   largest size that fits the embed frame, never smaller than --min or larger
+   than --max (both measured on the tile's height). */
 .tile {
+  --r: 1;
+  --min: 0px;
+  --max: 10000px;
+  --fit-h: min(100vh, calc(100vw / var(--r)));
+  --h: clamp(var(--min), var(--fit-h), var(--max));
+  flex: none;
   box-sizing: border-box;
-  height: 100%;
+  height: var(--h);
+  width: calc(var(--h) * var(--r));
   container-type: size;
   background: var(--bg);
   color: var(--fg);
-  border-radius: clamp(12px, 9vmin, 32px);
+  border-radius: clamp(10px, calc(var(--h) * .13), 32px);
   overflow: hidden;
   display: flex;
 }
-.framed .tile { border: clamp(5px, 4vmin, 14px) solid #0c0c0d; border-radius: clamp(16px, 12vmin, 40px); }
+/* ?ratio=fill : stretch to the whole frame (the earlier behaviour) */
+.fill .tile { width: 100%; height: 100%; border-radius: clamp(10px, 9vmin, 32px); }
+.framed .tile { border: clamp(5px, calc(var(--h) * .05), 14px) solid #0c0c0d; border-radius: clamp(14px, calc(var(--h) * .17), 40px); }
+.fill.framed .tile { border-width: clamp(5px, 4vmin, 14px); border-radius: clamp(14px, 12vmin, 40px); }
 
 .center { align-items: center; justify-content: center; }
 .stack {
@@ -36,6 +55,6 @@ body { background: var(--page); font-family: var(--font); }
   display: flex; flex-direction: column; justify-content: space-between;
 }
 .small { font-weight: var(--w-small); font-size: max(9px, min(14cqh, 14cqw)); line-height: 1.1; letter-spacing: .02em; }
-.big   { font-weight: var(--w-big); font-size: min(48cqh, 46cqw); line-height: .95; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.big   { font-weight: var(--w-big); font-size: min(48cqh, 40cqw); line-height: .95; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .mid   { font-weight: var(--w-big); font-size: min(30cqh, 30cqw); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .sub   { color: var(--sub); }

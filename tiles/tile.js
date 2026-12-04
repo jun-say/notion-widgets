@@ -45,6 +45,33 @@
   applyColor(q.get("color"));
   if (q.get("frame") === "on") root.classList.add("framed");
 
+  // ?ratio=2:1 | 1.5 | fill   (default comes from data-ratio on <html>)
+  // ?min=120 / ?max=300       (tile height in px)
+  // ?align=left|center|right  (horizontal position inside the embed frame)
+  function parseRatio(v) {
+    if (!v) return null;
+    if (v === "fill") return "fill";
+    var m = /^(\d+(?:\.\d+)?)(?:[:x\/](\d+(?:\.\d+)?))?$/.exec(v);
+    if (!m) return null;
+    var r = m[2] ? +m[1] / +m[2] : +m[1];
+    return r > 0.1 && r < 10 ? r : null;
+  }
+  var ratio = parseRatio(q.get("ratio")) || parseRatio(root.getAttribute("data-ratio")) || 1;
+  if (ratio === "fill") root.classList.add("fill");
+  else root.style.setProperty("--ratio-value", ratio);
+  function px(v) { return /^\d{1,4}$/.test(v || "") ? v + "px" : null; }
+  var minPx = px(q.get("min")), maxPx = px(q.get("max"));
+  var ALIGN = { left: "flex-start", center: "center", right: "flex-end" };
+  var align = ALIGN[q.get("align")];
+  document.addEventListener("DOMContentLoaded", function () {
+    var tile = document.querySelector(".tile");
+    if (!tile) return;
+    if (ratio !== "fill") tile.style.setProperty("--r", ratio);
+    if (minPx) tile.style.setProperty("--min", minPx);
+    if (maxPx) tile.style.setProperty("--max", maxPx);
+    if (align) document.body.style.setProperty("--align-x", align);
+  });
+
   // ?font=rounded -> M PLUS Rounded 1c at its heaviest weight (Black 900)
   if (q.get("font") === "rounded") {
     var l = document.createElement("link");
