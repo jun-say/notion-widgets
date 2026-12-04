@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja" data-default-color="red" data-ratio="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pomodoro Tile</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@600;700&display=swap">
+<link rel="stylesheet" href="../tile.css?v=4">
+<script src="../tile.js?v=4"></script>
+<style>
+  .tile { position: relative; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .ring { position: absolute; inset: 7cqmin; width: calc(100% - 14cqmin); height: calc(100% - 14cqmin); transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 4.5; stroke-linecap: round; }
+  .ring .track { stroke: currentColor; opacity: .14; }
+  .ring .bar { stroke: currentColor; transition: stroke-dashoffset .6s linear; }
+  .inner { position: relative; display: grid; justify-items: center; gap: 1cqh; text-align: center; }
+  .mode { font-size: min(10cqh, 10cqw); }
+  .clock { font-size: min(21cqh, 21cqw); }
+  .hint { font-size: max(8px, min(6.5cqh, 6.5cqw)); }
+  .reset {
+    position: absolute; right: 5cqmin; bottom: 5cqmin; width: 15cqmin; height: 15cqmin; border-radius: 50%;
+    border: 0; background: transparent; color: inherit; opacity: .55; cursor: pointer; display: grid; place-items: center; padding: 0;
+  }
+  .reset:hover, .reset:focus-visible { opacity: 1; }
+  .reset:focus-visible, .tile:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
+  .reset svg { width: 70%; height: 70%; }
+  @media (prefers-reduced-motion: reduce) { .ring .bar { transition: none; } }
+</style>
+</head>
+<body>
+<!-- options: ?work=25  ?break=5  ?sound=off  ?color=  ?frame=on  ?font=rounded  ?theme= -->
+<div class="tile center" id="tile" role="button" tabindex="0" aria-label="ポモドーロタイマー。押すとスタート／一時停止">
+  <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+    <circle class="track" cx="50" cy="50" r="46"/>
+    <circle class="bar" id="bar" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/>
+  </svg>
+  <div class="inner">
+    <div class="small mode" id="mode">集中</div>
+    <div class="mid clock" id="clock">25:00</div>
+    <div class="small sub hint" id="hint">タップでスタート</div>
+  </div>
+  <button class="reset" id="reset" type="button" aria-label="リセット">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></svg>
+  </button>
+</div>
+<script>
+(function () {
+  var q = Tile.params;
+  function mins(v, d, lo, hi) { var n = parseInt(v, 10); return isFinite(n) && n >= lo && n <= hi ? n : d; }
+  var WORK = mins(q.get("work"), 25, 1, 120) * 60000, BREAK = mins(q.get("break"), 5, 1, 60) * 60000;
+  var sound = q.get("sound") !== "off";
+  var KEY = "pomodoro:" + WORK + ":" + BREAK;
+
+  // state: mode (work|break), running, endAt (ms, when running), left (ms, when paused)
+  var s = { mode: "work", running: false, endAt: 0, left: WORK };
+  try { var saved = JSON.parse(localStorage.getItem(KEY)); if (saved && saved.mode) s = saved; } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function total() { return s.mode === "work" ? WORK : BREAK; }
+  function remaining() { return s.running ? Math.max(0, s.endAt - Date.now()) : s.left; }
+
+  var ctx;
+  function beep() {
+    if (!sound) return;
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.28, 0.56].forEach(function (t) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.22);
+        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.24);
+      });
+    } catch (e) {}
+  }
+
+  function render() {
+    var r = remaining();
+    if (s.running && r === 0) {
+      s.mode = s.mode === "work" ? "break" : "work";
+      s.endAt = Date.now() + total();
+      beep(); save(); r = total();
+    }
+    var sec = Math.ceil(r / 1000);
+    document.getElementById("clock").textContent = Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2);
+    document.getElementById("mode").textContent = s.mode === "work" ? "集中" : "休憩";
+    document.getElementById("hint").textContent = s.running ? "タップで一時停止" : (r < total() ? "タップで再開" : "タップでスタート");
+    document.getElementById("bar").setAttribute("stroke-dashoffset", (100 * (1 - r / total())).toFixed(2));
+  }
+  function toggle() {
+    if (s.running) { s.left = remaining(); s.running = false; }
+    else { s.endAt = Date.now() + s.left; s.running = true; if (sound && !ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } }
+    save(); render();
+  }
+  function reset(e) { e.stopPropagation(); s = { mode: "work", running: false, endAt: 0, left: WORK }; save(); render(); }
+
+  var tile = document.getElementById("tile");
+  tile.addEventListener("click", toggle);
+  tile.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
+  document.getElementById("reset").addEventListener("click", reset);
+  render();
+  setInterval(render, 250);
+  Tile.every(function () {});
+})();
+</script>
+</body>
+</html>

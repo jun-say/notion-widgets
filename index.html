@@ -120,7 +120,7 @@
     <div class="logo" aria-hidden="true"><i style="background:var(--orange)"></i><i style="background:var(--blue)"></i><i style="background:var(--red)"></i><i style="background:var(--yellow)"></i></div>
     <h1>Notionに貼るだけの、<br>ちいさなウィジェット。</h1>
     <p class="lead">選んで、色を決めて、URLをコピー。Notionで <code>/embed</code> に貼れば完成です。登録もログインもいりません。</p>
-    <div class="chips"><span class="chip">無料</span><span class="chip">登録不要</span><span class="chip">ダークモード対応</span><span class="chip">枠に合わせて伸び縮み</span></div>
+    <div class="chips"><span class="chip">無料</span><span class="chip">登録不要</span><span class="chip">ダークモード対応</span><span class="chip">枠に合わせて伸び縮み</span><span class="chip">天気・タイマーも</span></div>
   </header>
 
   <section aria-labelledby="pick-h">
@@ -158,7 +158,7 @@
     <div class="panel"><span class="n">3</span><b>大きさを整える</b><p>ブロックの角をドラッグ。列に並べれば、ホーム画面のように組み合わせられます。</p></div>
   </section>
 
-  <footer>Notion Widgets ／ <a href="https://github.com/jun-say/notion-widgets" style="color:inherit">GitHub</a></footer>
+  <footer>Notion Widgets ／ <a href="https://github.com/jun-say/notion-widgets" style="color:inherit">GitHub</a> ／ 天気データ：<a href="https://open-meteo.com/" style="color:inherit">Open-Meteo</a></footer>
 </div>
 
 <script>
@@ -174,6 +174,9 @@
     { id: "analog", name: "アナログ時計",   note: "針の色を選べる",    path: "tiles/analog/", def: { color: "black" },  opts: ["hands", "label"].concat(TILE_COMMON), size: [170, 170] },
     { id: "sun",    name: "日の出・日の入り", note: "5都市から選べる",  path: "tiles/sun/",    def: { color: "black" },  opts: ["city"].concat(TILE_COMMON), size: [170, 170] },
     { id: "year",   name: "今年の進み",     note: "％と残り日数",      path: "tiles/year/",   def: { color: "red" },    opts: TILE_COMMON, size: [200, 170] },
+    { id: "weather",   name: "天気",         note: "気温と最高・最低",  path: "tiles/weather/",   def: { color: "blue" },   opts: ["wcity", "unit"].concat(TILE_COMMON), size: [220, 176] },
+    { id: "countdown", name: "カウントダウン", note: "あの日まであと何日", path: "tiles/countdown/", def: { color: "yellow" }, opts: ["date", "title"].concat(TILE_COMMON), size: [220, 176] },
+    { id: "pomodoro",  name: "ポモドーロ",   note: "タップで集中タイマー", path: "tiles/pomodoro/",  def: { color: "red" },    opts: ["work", "break", "sound"].concat(TILE_COMMON), size: [190, 190] },
     { id: "bento",  name: "ベントー時計",   note: "5枚のセット",       path: "bento/",        def: {},                  opts: ["sec", "city", "theme"], size: [640, 170] },
     { id: "clock",  name: "シンプル時計",   note: "太字のミニマル",    path: "clock/",        def: {},                  opts: ["font", "accent", "year", "theme"], size: [480, 190] }
   ];
@@ -188,8 +191,15 @@
     label:  { label: "文字盤の文字", type: "text", placeholder: "TOKYO", max: 12 },
     city:   { label: "地点", type: "seg", values: [["", "東京"], ["osaka", "大阪"], ["sapporo", "札幌"], ["fukuoka", "福岡"], ["naha", "那覇"]] },
     ratio:  { label: "縦横比", type: "seg", values: [["", "標準"], ["1:1", "正方形"], ["2:1", "横長"], ["1:1.4", "縦長"], ["fill", "枠いっぱい"]] },
-    min:    { label: "最小の高さ（px）", type: "number", placeholder: "なし" },
+    min:    { label: "最小の高さ（px）", type: "number", placeholder: "なし", min: 40, maxv: 600, step: 10 },
     align:  { label: "枠の中での位置", type: "seg", values: [["", "左"], ["center", "中央"], ["right", "右"]] },
+    wcity:  { label: "地点", type: "select", param: "city", values: [["", "東京"], ["osaka", "大阪"], ["nagoya", "名古屋"], ["sapporo", "札幌"], ["sendai", "仙台"], ["fukuoka", "福岡"], ["naha", "那覇"], ["seoul", "ソウル"], ["taipei", "台北"], ["newyork", "ニューヨーク"], ["london", "ロンドン"], ["paris", "パリ"]] },
+    unit:   { label: "単位", type: "seg", values: [["", "℃"], ["f", "℉"]] },
+    date:   { label: "日付", type: "date" },
+    title:  { label: "タイトル", type: "text", placeholder: "例：旅行（空欄ならお正月まで）", max: 20 },
+    work:   { label: "集中（分）", type: "number", placeholder: "25", min: 1, maxv: 120, step: 1 },
+    "break": { label: "休憩（分）", type: "number", placeholder: "5", min: 1, maxv: 60, step: 1 },
+    sound:  { label: "終了の音", type: "seg", values: [["", "鳴らす"], ["off", "鳴らさない"]] },
     theme:  { label: "まわりの色", type: "seg", values: [["", "Notionに合わせる"], ["light", "ライト"], ["dark", "ダーク"]] }
   };
 
@@ -265,13 +275,19 @@
           update();
         });
         sw.appendChild(pick);
+      } else if (o.type === "select") {
+        f.innerHTML = '<label></label><select></select>';
+        f.querySelector("label").textContent = o.label; f.querySelector("label").htmlFor = id;
+        var sel = f.querySelector("select"); sel.id = id;
+        o.values.forEach(function (v) { var op = document.createElement("option"); op.value = v[0]; op.textContent = v[1]; sel.appendChild(op); });
+        sel.addEventListener("change", function () { state[key] = sel.value; update(); });
       } else {
         f.innerHTML = '<label></label><input>';
         f.querySelector("label").textContent = o.label; f.querySelector("label").htmlFor = id;
-        var inp = f.querySelector("input"); inp.id = id; inp.type = o.type === "number" ? "number" : "text";
+        var inp = f.querySelector("input"); inp.id = id; inp.type = o.type === "number" ? "number" : o.type === "date" ? "date" : "text";
         if (o.placeholder) inp.placeholder = o.placeholder;
         if (o.max) inp.maxLength = o.max;
-        if (o.type === "number") { inp.min = 40; inp.max = 600; inp.step = 10; }
+        if (o.type === "number") { inp.min = o.min; inp.max = o.maxv; inp.step = o.step; }
         inp.addEventListener("input", function () { state[key] = inp.value.trim(); update(); });
       }
       box.appendChild(f);
@@ -280,7 +296,7 @@
 
   function buildUrl() {
     var q = new URLSearchParams();
-    current.opts.forEach(function (k) { if (state[k]) q.set(k, state[k]); });
+    current.opts.forEach(function (k) { if (state[k]) q.set(OPT[k].param || k, state[k]); });
     var s = q.toString();
     return base + current.path + (s ? "?" + s : "");
   }

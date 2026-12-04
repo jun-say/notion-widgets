@@ -13,6 +13,9 @@ Notionのページに `/embed` で貼って使える、シンプルなウィジ�
 | アナログ時計 | `https://jun-say.github.io/notion-widgets/tiles/analog/` | `?hands=orange` `?label=HOME` |
 | 日の出・日の入り | `https://jun-say.github.io/notion-widgets/tiles/sun/` | `?city=osaka` |
 | 今年の進み | `https://jun-say.github.io/notion-widgets/tiles/year/` | — |
+| 天気 | `https://jun-say.github.io/notion-widgets/tiles/weather/` | `?city=osaka` `?unit=f` `?lat=&lon=&name=` |
+| カウントダウン | `https://jun-say.github.io/notion-widgets/tiles/countdown/` | `?date=2026-12-25&title=クリスマス` |
+| ポモドーロ | `https://jun-say.github.io/notion-widgets/tiles/pomodoro/` | `?work=25&break=5` `?sound=off` |
 
 全タイル共通：`?ratio=`（縦横比。例 `2:1`・`1.5`、枠いっぱいは `fill`）、`?min=` / `?max=`（タイルの高さの最小・最大をpxで）、`?align=left|center|right`、`?font=rounded`（M PLUS Rounded 1c Black）、`?color=`（orange / blue / red / yellow / green / gray / white / black / navy、または#なしの16進数）、`?frame=on`、`?theme=light|dark`
 
@@ -36,3 +39,5 @@ Notionのページに `/embed` で貼って使える、シンプルなウィジ�
 | year | on（標準）／ off | `?year=off` |
 
 組み合わせ例：`clock/?theme=dark&font=rounded`
+
+天気データ：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）

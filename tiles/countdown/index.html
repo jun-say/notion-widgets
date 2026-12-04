@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja" data-default-color="yellow" data-ratio="1.25">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Countdown Tile</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@600;700&display=swap">
+<link rel="stylesheet" href="../tile.css?v=4">
+<script src="../tile.js?v=4"></script>
+<style>
+  .title, .when { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .num { display: flex; align-items: baseline; gap: 2cqw; min-width: 0; }
+  .num .unit { font-size: min(16cqh, 15cqw); font-weight: var(--w-small); white-space: nowrap; }
+</style>
+</head>
+<body>
+<!-- options: ?date=2026-12-25  ?title=クリスマス  ?color=  ?frame=on  ?font=rounded  ?theme=
+     with no date it counts down to the next New Year's Day -->
+<div class="tile">
+  <div class="stack">
+    <div class="small title" id="title">お正月まで</div>
+    <div class="num"><div class="big" id="days">--</div><div class="unit" id="unit">日</div></div>
+    <div class="small sub when" id="when">----</div>
+  </div>
+</div>
+<script>
+(function () {
+  var q = Tile.params;
+  var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(q.get("date") || "");
+  var title = (q.get("title") || "").slice(0, 20);
+  var WD = ["日", "月", "火", "水", "木", "金", "土"];
+  Tile.every(function (p) {
+    var ty, tm, td;
+    if (m) { ty = +m[1]; tm = +m[2]; td = +m[3]; }
+    else { ty = p.y + 1; tm = 1; td = 1; }
+    var target = Date.UTC(ty, tm - 1, td), today = Date.UTC(p.y, p.m - 1, p.d);
+    var diff = Math.round((target - today) / 86400000);
+    var t = title || (m ? "その日まで" : "お正月まで");
+    var days = document.getElementById("days"), unit = document.getElementById("unit");
+    if (diff > 0) { document.getElementById("title").textContent = t + (title && !/まで$/.test(title) ? "まで" : ""); days.textContent = diff; unit.textContent = "日"; }
+    else if (diff === 0) { document.getElementById("title").textContent = title || "その日"; days.textContent = "今日"; unit.textContent = ""; }
+    else { document.getElementById("title").textContent = (title || "その日") + "から"; days.textContent = -diff; unit.textContent = "日"; }
+    document.getElementById("when").textContent = ty !== p.y ? ty + "/" + tm + "/" + td : tm + "/" + td + "（" + WD[new Date(target).getUTCDay()] + "）";
+  });
+})();
+</script>
+</body>
+</html>
