@@ -96,6 +96,29 @@
       p.y = +p.year; p.m = +p.month; p.d = +p.day; p.h = +p.hour; p.mi = +p.minute; p.s = +p.second;
       return p;
     },
-    every: function (fn) { fn(Tile.now()); setInterval(function () { fn(Tile.now()); }, 1000); }
+    // Shrink any .big / .mid / .digits text that is wider than its box, so
+    // nothing is ever cut off whatever the font, ratio or frame size.
+    fit: function () {
+      var els = document.querySelectorAll(".big, .mid, .digits");
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        el.style.fontSize = "";
+        el.style.whiteSpace = "nowrap";
+        var box = el.parentElement, cs = getComputedStyle(box);
+        var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        if (box.classList.contains("tile")) avail *= 0.92;
+        var need = el.scrollWidth;
+        if (need > avail && avail > 0) {
+          el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * avail / need * 0.97) + "px";
+        }
+      }
+    },
+    every: function (fn) {
+      function run() { fn(Tile.now()); Tile.fit(); }
+      run();
+      setInterval(run, 1000);
+      window.addEventListener("resize", Tile.fit);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(Tile.fit);
+    }
   };
 })();
