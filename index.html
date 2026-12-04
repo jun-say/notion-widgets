@@ -4,84 +4,312 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notion Widgets</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@500;700;900&display=swap">
+<meta name="description" content="Notionに /embed で貼るだけ。登録なしで使える、時計や日付のウィジェット。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@500;700&family=M+PLUS+Rounded+1c:wght@800;900&display=swap">
 <style>
-  :root { --page: #ffffff; --ink: #1d2128; --muted: #6f7681; --line: #e1e4e9; --accent: #2f6fd6; --code: #f3f4f6; }
-  @media (prefers-color-scheme: dark) { :root { --page: #191919; --ink: #f0f2f5; --muted: #9aa1ac; --line: #34373c; --accent: #6aa0f2; --code: #232427; color-scheme: dark; } }
-  body { margin: 0; background: var(--page); color: var(--ink); font-family: "M PLUS 1", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; line-height: 1.7; }
-  main { max-width: 780px; margin: 0 auto; padding: 48px max(16px, env(safe-area-inset-left, 0px)) 64px; display: grid; gap: 32px; }
-  h1 { font-weight: 900; font-size: 2rem; margin: 0; letter-spacing: .02em; }
-  h2 { font-weight: 900; font-size: 1.25rem; margin: 0 0 8px; }
-  p { margin: 0; color: var(--muted); }
-  section { display: grid; gap: 14px; padding-top: 24px; border-top: 1px solid var(--line); }
-  iframe { width: 100%; height: 210px; border: 0; border-radius: 14px; }
-  code { background: var(--code); padding: 2px 6px; border-radius: 6px; font-size: .9em; word-break: break-all; }
-  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-weight: 700; color: var(--muted); }
-  .wrap { overflow-x: auto; }
-  a { color: var(--accent); }
+  /* Layout: hero line → widget picker (live mini tiles) → editor (controls | resizable preview) → how-to */
+  :root {
+    --page: #eef0f3;
+    --panel: #ffffff;
+    --ink: #111214;
+    --muted: #6b707a;
+    --line: #dde0e5;
+    --field: #f4f5f7;
+    --sel: #111214;
+    --orange: #ff9123; --blue: #5cb6f2; --red: #ff4122; --yellow: #ffd60a; --green: #3ee07a;
+    --display: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+    --body: "M PLUS 1", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --page: #121315; --panel: #1b1c1f; --ink: #f1f2f4; --muted: #9298a3; --line: #2c2e33; --field: #24262a; --sel: #f1f2f4; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --page: #121315; --panel: #1b1c1f; --ink: #f1f2f4; --muted: #9298a3; --line: #2c2e33; --field: #24262a; --sel: #f1f2f4; color-scheme: dark; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--body); line-height: 1.6; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+  header { padding-block: 44px 28px; display: grid; gap: 14px; }
+  .logo { display: flex; gap: 6px; }
+  .logo i { width: 14px; height: 14px; border-radius: 4px; display: block; }
+  h1 { font-family: var(--display); font-weight: 900; font-size: clamp(2rem, 5.4vw, 3.4rem); line-height: 1.12; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+  .lead { margin: 0; color: var(--muted); font-size: 1.02rem; max-width: 46ch; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .chip { font-size: .78rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); }
+
+  h2 { font-family: var(--display); font-weight: 800; font-size: 1.15rem; margin: 0 0 12px; display: flex; align-items: baseline; gap: 10px; }
+  h2 small { font-family: var(--body); font-weight: 500; font-size: .8rem; color: var(--muted); }
+
+  /* picker */
+  .picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .pick {
+    all: unset; cursor: pointer; display: grid; gap: 8px;
+    background: var(--panel); border: 2px solid transparent; border-radius: 18px; padding: 10px 10px 12px;
+    transition: border-color .15s, transform .15s;
+  }
+  .pick:hover { transform: translateY(-2px); }
+  .pick:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .pick[aria-pressed="true"] { border-color: var(--sel); }
+  .pick .thumb { height: 92px; border-radius: 12px; overflow: hidden; position: relative; background: var(--field); }
+  .pick .thumb iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  .pick b { font-size: .86rem; font-weight: 700; }
+  .pick span { font-size: .72rem; color: var(--muted); margin-top: -6px; }
+
+  /* editor */
+  .editor { margin-top: 34px; display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .editor { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border-radius: 20px; padding: 20px; min-width: 0; }
+  .controls { display: grid; gap: 18px; }
+  .field { display: grid; gap: 8px; }
+  .field > label, .field > .lbl { font-size: .78rem; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button {
+    font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer;
+    padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--field); color: var(--ink);
+  }
+  .seg button[aria-pressed="true"] { background: var(--sel); color: var(--panel); border-color: var(--sel); }
+  .seg button:focus-visible, .swatch:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .swatch { width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+  .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--sel); }
+  input[type="color"] { width: 30px; height: 30px; border: 0; padding: 0; background: none; cursor: pointer; }
+  input[type="text"], input[type="number"], select {
+    font: inherit; font-size: .9rem; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); width: 100%;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: .74rem; color: var(--muted); margin: 0; }
+
+  .stage-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .stage {
+    background: repeating-conic-gradient(var(--field) 0 25%, transparent 0 50%) 0 0 / 22px 22px;
+    border-radius: 16px; padding: 18px; min-height: 300px; display: flex; align-items: flex-start; justify-content: flex-start; overflow: auto;
+  }
+  .frame {
+    resize: both; overflow: hidden; width: 360px; height: 180px; min-width: 60px; min-height: 60px; max-width: 100%;
+    outline: 1px dashed var(--muted); outline-offset: 3px; border-radius: 4px;
+  }
+  .frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .size { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .out { margin-top: 14px; display: grid; gap: 8px; }
+  .urlbox { display: flex; gap: 8px; }
+  .urlbox input { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; }
+  .btn {
+    font: inherit; font-weight: 700; cursor: pointer; border: 0; border-radius: 12px; padding: 10px 16px; white-space: nowrap;
+    background: var(--sel); color: var(--panel);
+  }
+  .btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .status { min-height: 1.2em; font-size: .78rem; color: var(--muted); }
+
+  .how { margin-top: 34px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 760px) { .how { grid-template-columns: 1fr; } }
+  .how .panel { display: grid; gap: 6px; }
+  .how .n { font-family: var(--display); font-weight: 900; font-size: 1.6rem; line-height: 1; }
+  .how p { margin: 0; color: var(--muted); font-size: .88rem; }
+  .how code { background: var(--field); padding: 1px 6px; border-radius: 6px; font-size: .85em; }
+
+  footer { padding-block: 40px 56px; color: var(--muted); font-size: .78rem; }
+  @media (prefers-reduced-motion: reduce) { .pick { transition: none; } .pick:hover { transform: none; } }
 </style>
 </head>
 <body>
-<main>
+<div class="wrap">
   <header>
-    <h1>Notion Widgets</h1>
-    <p>Notionのページに <code>/embed</code> で貼って使える、シンプルなウィジェット集です。</p>
+    <div class="logo" aria-hidden="true"><i style="background:var(--orange)"></i><i style="background:var(--blue)"></i><i style="background:var(--red)"></i><i style="background:var(--yellow)"></i></div>
+    <h1>Notionに貼るだけの、<br>ちいさなウィジェット。</h1>
+    <p class="lead">選んで、色を決めて、URLをコピー。Notionで <code>/embed</code> に貼れば完成です。登録もログインもいりません。</p>
+    <div class="chips"><span class="chip">無料</span><span class="chip">登録不要</span><span class="chip">ダークモード対応</span><span class="chip">枠に合わせて伸び縮み</span></div>
   </header>
 
-  <section>
-    <h2>タイル（Tiles）</h2>
-    <p>ベントー時計のタイルを1枚ずつ使えるウィジェットです。Notionの列（カラム）に並べて、好きな組み合わせ・配置にできます。どのタイルも枠の大きさに合わせて伸び縮みします。</p>
-    <div class="wrap">
-      <table>
-        <tr><th>タイル</th><th>URL</th><th>専用オプション</th></tr>
-        <tr><td>デジタル時計</td><td><code class="u" data-p="tiles/time/">tiles/time/</code></td><td><code>?sec=off</code></td></tr>
-        <tr><td>日付</td><td><code class="u" data-p="tiles/date/">tiles/date/</code></td><td>—</td></tr>
-        <tr><td>アナログ時計</td><td><code class="u" data-p="tiles/analog/">tiles/analog/</code></td><td><code>?hands=orange</code> <code>?label=HOME</code></td></tr>
-        <tr><td>日の出・日の入り</td><td><code class="u" data-p="tiles/sun/">tiles/sun/</code></td><td><code>?city=osaka</code></td></tr>
-        <tr><td>今年の進み</td><td><code class="u" data-p="tiles/year/">tiles/year/</code></td><td>—</td></tr>
-      </table>
-    </div>
-    <p>全タイル共通：<code>?ratio=</code>（縦横比。例 <code>2:1</code>、<code>1.5</code>、枠いっぱいは <code>fill</code>）、<code>?min=</code>／<code>?max=</code>（タイルの高さの最小・最大をpxで）、<code>?align=left|center|right</code>、<code>?font=rounded</code>（M PLUS Rounded 1c Black）、<code>?color=</code>（orange／blue／red／yellow／green／gray／white／black／navy、または#なしの16進数）、<code>?frame=on</code>（黒い枠を付ける）、<code>?theme=light|dark</code></p>
+  <section aria-labelledby="pick-h">
+    <h2 id="pick-h">1. ウィジェットを選ぶ</h2>
+    <div class="picker" id="picker"></div>
   </section>
 
-  <section>
-    <h2>ベントー時計（Bento）</h2>
-    <p>デジタル・アナログの時計、日付、日の出／日の入り、今年の進みをタイルで並べます。枠の形に合わせて1列・2段・3段に組み替わります。</p>
-    <iframe src="bento/" title="ベントー時計のプレビュー" loading="lazy"></iframe>
-    <p>埋め込み用URL：<code id="bentoUrl">bento/</code></p>
-    <div class="wrap">
-      <table>
-        <tr><th>オプション</th><th>値</th><th>例</th></tr>
-        <tr><td>theme</td><td>auto（標準）／light／dark（枠の外側の色）</td><td><code>?theme=dark</code></td></tr>
-        <tr><td>sec</td><td>on（標準）／off（秒を隠す）</td><td><code>?sec=off</code></td></tr>
-        <tr><td>city</td><td>tokyo（標準）／osaka／sapporo／fukuoka／naha（日の出入りの計算地点）</td><td><code>?city=osaka</code></td></tr>
-      </table>
+  <section class="editor" aria-labelledby="edit-h">
+    <div class="panel">
+      <h2 id="edit-h">2. 見た目を決める <small id="wname"></small></h2>
+      <div class="controls" id="controls"></div>
+    </div>
+    <div class="panel">
+      <div class="stage-head">
+        <h2 style="margin:0">3. URLをコピーする</h2>
+        <span class="size" id="size">360 × 180</span>
+      </div>
+      <div class="stage">
+        <div class="frame" id="frame"><iframe id="preview" title="プレビュー"></iframe></div>
+      </div>
+      <p class="hint" style="margin-top:8px">点線の枠の右下をドラッグすると、Notionで大きさを変えたときの見え方を試せます。</p>
+      <div class="out">
+        <div class="urlbox">
+          <input type="text" id="url" readonly aria-label="埋め込み用URL">
+          <button class="btn" id="copy" type="button">コピー</button>
+        </div>
+        <div class="status" id="status" role="status"></div>
+      </div>
     </div>
   </section>
 
-  <section>
-    <h2>時計（Clock）</h2>
-    <p>日本時間の時刻・日付・曜日と、今年の進み具合を表示します。</p>
-    <iframe src="clock/" title="時計ウィジェットのプレビュー" loading="lazy"></iframe>
-    <p>埋め込み用URL：<code id="clockUrl">clock/</code></p>
-    <div class="wrap">
-      <table>
-        <tr><th>オプション</th><th>値</th><th>例</th></tr>
-        <tr><td>theme</td><td>auto（標準）／light／dark</td><td><code>?theme=dark</code></td></tr>
-        <tr><td>font</td><td>gothic（標準）／rounded（丸ゴシック）</td><td><code>?font=rounded</code></td></tr>
-        <tr><td>accent</td><td>アクセント色（#なしの16進数）</td><td><code>?accent=e0567a</code></td></tr>
-        <tr><td>year</td><td>on（標準）／off（年の進みを隠す）</td><td><code>?year=off</code></td></tr>
-      </table>
-    </div>
-    <p>組み合わせる場合は <code>&amp;</code> でつなぎます。例：<code>clock/?theme=dark&amp;font=rounded</code></p>
+  <section class="how" aria-label="Notionでの使い方">
+    <div class="panel"><span class="n">1</span><b>URLをコピー</b><p>上で見た目を決めたら「コピー」を押します。</p></div>
+    <div class="panel"><span class="n">2</span><b>Notionで /embed</b><p>貼りたい場所で <code>/embed</code> と入力し、「埋め込み」を選んでURLを貼ります。</p></div>
+    <div class="panel"><span class="n">3</span><b>大きさを整える</b><p>ブロックの角をドラッグ。列に並べれば、ホーム画面のように組み合わせられます。</p></div>
   </section>
-</main>
+
+  <footer>Notion Widgets ／ <a href="https://github.com/jun-say/notion-widgets" style="color:inherit">GitHub</a></footer>
+</div>
+
 <script>
-  document.getElementById("clockUrl").textContent = new URL("clock/", location.href).href;
-  document.getElementById("bentoUrl").textContent = new URL("bento/", location.href).href;
-  document.querySelectorAll("code.u").forEach(function (c) { c.textContent = new URL(c.dataset.p, location.href).href; });
+(function () {
+  var COLORS = [
+    ["orange", "#ff9123"], ["blue", "#5cb6f2"], ["red", "#ff4122"], ["yellow", "#ffd60a"],
+    ["green", "#3ee07a"], ["gray", "#d8d8d6"], ["white", "#f2f2f0"], ["black", "#1b1b1d"], ["navy", "#14213d"]
+  ];
+  var TILE_COMMON = ["color", "font", "frame", "ratio", "min", "align", "theme"];
+  var WIDGETS = [
+    { id: "time",   name: "デジタル時計",   note: "秒の表示も",       path: "tiles/time/",   def: { color: "orange" }, opts: ["sec"].concat(TILE_COMMON), size: [360, 150] },
+    { id: "date",   name: "日付",           note: "月・日・曜日",      path: "tiles/date/",   def: { color: "blue" },   opts: TILE_COMMON, size: [170, 170] },
+    { id: "analog", name: "アナログ時計",   note: "針の色を選べる",    path: "tiles/analog/", def: { color: "black" },  opts: ["hands", "label"].concat(TILE_COMMON), size: [170, 170] },
+    { id: "sun",    name: "日の出・日の入り", note: "5都市から選べる",  path: "tiles/sun/",    def: { color: "black" },  opts: ["city"].concat(TILE_COMMON), size: [170, 170] },
+    { id: "year",   name: "今年の進み",     note: "％と残り日数",      path: "tiles/year/",   def: { color: "red" },    opts: TILE_COMMON, size: [200, 170] },
+    { id: "bento",  name: "ベントー時計",   note: "5枚のセット",       path: "bento/",        def: {},                  opts: ["sec", "city", "theme"], size: [640, 170] },
+    { id: "clock",  name: "シンプル時計",   note: "太字のミニマル",    path: "clock/",        def: {},                  opts: ["font", "accent", "year", "theme"], size: [480, 190] }
+  ];
+  var OPT = {
+    color:  { label: "タイルの色", type: "color" },
+    accent: { label: "アクセント色", type: "color" },
+    font:   { label: "フォント", type: "seg", values: [["", "ゴシック"], ["rounded", "丸ゴシック"]] },
+    frame:  { label: "黒い枠", type: "seg", values: [["", "なし"], ["on", "あり"]] },
+    sec:    { label: "秒", type: "seg", values: [["", "表示"], ["off", "隠す"]] },
+    year:   { label: "年の進み", type: "seg", values: [["", "表示"], ["off", "隠す"]] },
+    hands:  { label: "針の色", type: "seg", values: [["", "グリーン"], ["orange", "オレンジ"], ["red", "レッド"], ["blue", "ブルー"], ["yellow", "イエロー"], ["white", "ホワイト"]] },
+    label:  { label: "文字盤の文字", type: "text", placeholder: "TOKYO", max: 12 },
+    city:   { label: "地点", type: "seg", values: [["", "東京"], ["osaka", "大阪"], ["sapporo", "札幌"], ["fukuoka", "福岡"], ["naha", "那覇"]] },
+    ratio:  { label: "縦横比", type: "seg", values: [["", "標準"], ["1:1", "正方形"], ["2:1", "横長"], ["1:1.4", "縦長"], ["fill", "枠いっぱい"]] },
+    min:    { label: "最小の高さ（px）", type: "number", placeholder: "なし" },
+    align:  { label: "枠の中での位置", type: "seg", values: [["", "左"], ["center", "中央"], ["right", "右"]] },
+    theme:  { label: "まわりの色", type: "seg", values: [["", "Notionに合わせる"], ["light", "ライト"], ["dark", "ダーク"]] }
+  };
+
+  var base = new URL(".", location.href).href;
+  var current = WIDGETS[0];
+  var state = {};
+  var $ = function (id) { return document.getElementById(id); };
+
+  // picker with live mini previews
+  WIDGETS.forEach(function (w) {
+    var b = document.createElement("button");
+    b.className = "pick"; b.type = "button"; b.setAttribute("aria-pressed", "false");
+    b.innerHTML = '<div class="thumb"><iframe tabindex="-1" loading="lazy" title=""></iframe></div><b></b><span></span>';
+    b.querySelector("iframe").src = w.path + (w.path.indexOf("tiles/") === 0 ? "?font=rounded&align=center" : "");
+    b.querySelector("b").textContent = w.name;
+    b.querySelector("span").textContent = w.note;
+    b.addEventListener("click", function () { select(w); document.getElementById("edit-h").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    w.btn = b;
+    $("picker").appendChild(b);
+  });
+
+  function select(w) {
+    current = w; state = {};
+    WIDGETS.forEach(function (x) { x.btn.setAttribute("aria-pressed", x === w ? "true" : "false"); });
+    $("wname").textContent = w.name;
+    $("frame").style.width = w.size[0] + "px";
+    $("frame").style.height = w.size[1] + "px";
+    buildControls();
+    update();
+  }
+
+  function buildControls() {
+    var box = $("controls"); box.innerHTML = "";
+    current.opts.forEach(function (key) {
+      var o = OPT[key], f = document.createElement("div"); f.className = "field";
+      var id = "opt-" + key;
+      if (o.type === "seg") {
+        f.innerHTML = '<span class="lbl"></span><div class="seg" role="group"></div>';
+        f.querySelector(".lbl").textContent = o.label;
+        f.querySelector(".seg").setAttribute("aria-label", o.label);
+        o.values.forEach(function (v) {
+          var b = document.createElement("button"); b.type = "button"; b.textContent = v[1];
+          b.setAttribute("aria-pressed", (state[key] || "") === v[0] ? "true" : "false");
+          b.addEventListener("click", function () {
+            state[key] = v[0];
+            f.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+            update();
+          });
+          f.querySelector(".seg").appendChild(b);
+        });
+      } else if (o.type === "color") {
+        f.innerHTML = '<span class="lbl"></span><div class="swatches"></div>';
+        f.querySelector(".lbl").textContent = o.label;
+        var sw = f.querySelector(".swatches");
+        var defName = key === "color" ? current.def.color : "";
+        var list = key === "accent" ? [["", "#2f6fd6"]].concat(COLORS.filter(function (c) { return ["orange", "red", "green", "blue"].indexOf(c[0]) > -1; })) : COLORS;
+        list.forEach(function (c) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "swatch";
+          b.style.background = c[1]; b.title = c[0] || "標準"; b.setAttribute("aria-label", (c[0] || "標準") + "の色");
+          var isDef = key === "color" ? c[0] === defName : c[0] === "";
+          b.setAttribute("aria-pressed", isDef ? "true" : "false");
+          b.addEventListener("click", function () {
+            state[key] = key === "color" && c[0] === defName ? "" : c[0];
+            sw.querySelectorAll(".swatch").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+            update();
+          });
+          sw.appendChild(b);
+        });
+        var pick = document.createElement("input"); pick.type = "color"; pick.id = id; pick.setAttribute("aria-label", "好きな色を選ぶ");
+        pick.addEventListener("input", function () {
+          state[key] = pick.value.slice(1);
+          sw.querySelectorAll(".swatch").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+          update();
+        });
+        sw.appendChild(pick);
+      } else {
+        f.innerHTML = '<label></label><input>';
+        f.querySelector("label").textContent = o.label; f.querySelector("label").htmlFor = id;
+        var inp = f.querySelector("input"); inp.id = id; inp.type = o.type === "number" ? "number" : "text";
+        if (o.placeholder) inp.placeholder = o.placeholder;
+        if (o.max) inp.maxLength = o.max;
+        if (o.type === "number") { inp.min = 40; inp.max = 600; inp.step = 10; }
+        inp.addEventListener("input", function () { state[key] = inp.value.trim(); update(); });
+      }
+      box.appendChild(f);
+    });
+  }
+
+  function buildUrl() {
+    var q = new URLSearchParams();
+    current.opts.forEach(function (k) { if (state[k]) q.set(k, state[k]); });
+    var s = q.toString();
+    return base + current.path + (s ? "?" + s : "");
+  }
+  var timer;
+  function update() {
+    var u = buildUrl();
+    $("url").value = u;
+    clearTimeout(timer);
+    timer = setTimeout(function () { if ($("preview").src !== u) $("preview").src = u; }, 150);
+    $("status").textContent = "";
+  }
+
+  // live size readout of the resizable frame
+  if (window.ResizeObserver) {
+    new ResizeObserver(function (e) {
+      var r = e[0].contentRect; $("size").textContent = Math.round(r.width) + " × " + Math.round(r.height);
+    }).observe($("frame"));
+  }
+
+  $("copy").addEventListener("click", function () {
+    var u = $("url").value;
+    function done() { $("status").textContent = "コピーしました。Notionで /embed に貼り付けてください。"; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(u).then(done, function () { $("url").select(); $("status").textContent = "URLを選択しました。Cmd+C（Ctrl+C）でコピーしてください。"; });
+    } else { $("url").select(); $("status").textContent = "URLを選択しました。Cmd+C（Ctrl+C）でコピーしてください。"; }
+  });
+
+  select(WIDGETS[0]);
+})();
 </script>
 </body>
 </html>
