@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>領収書テンプレ 試作</title>
+<title>請求書・領収書テンプレ 試作</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
@@ -44,9 +44,13 @@ button,select,input,textarea{font:inherit;color:inherit}
 @media(max-width:600px){.pdf{margin-left:0;width:100%}.seg{width:100%}.seg button{flex:1;padding:0 6px}}
 </style>
 <header class="band top" style="padding-bottom:12px">
-  <h1>Notionの請求データから領収書を出力</h1>
+  <h1>Notionの請求データから請求書・領収書を出力</h1>
   <p>請求書DB（請求内容・顧客・担当者）の項目に合わせた試作です。消費税と源泉徴収は、Notionのチェックボックスと同じようにオン・オフできます。</p>
   <div class="bar">
+    <div class="seg" role="group" aria-label="書類" id="kind">
+      <button data-k="invoice" aria-pressed="true">請求書</button>
+      <button data-k="receipt" aria-pressed="false">領収書</button>
+    </div>
     <div class="seg" role="group" aria-label="デザイン">
       <button data-t="min" aria-pressed="true">ミニマル</button>
       <button data-t="wa" aria-pressed="false">和モダン</button>
@@ -74,6 +78,7 @@ table.it td{padding:.62em .4em;vertical-align:top}
 .pre{white-space:pre-line}
 .neg{color:#b42318}
 .memo{font-size:.78em;color:#555;margin-top:1em;white-space:pre-line}
+.bank{margin-top:1.2em;border:1px solid #ddd;padding:.7em 1em;font-size:.85em;line-height:1.7;display:flex;gap:1.2em}.bank b{flex:none}
 .sealimg{width:5.2em;height:5.2em;object-fit:contain;flex:none}
 
 /* ミニマル */
@@ -149,7 +154,7 @@ table.it td{padding:.62em .4em;vertical-align:top}
 }
 </style>
 <main class="band stage" style="padding-top:4px">
-  <article class="sheet" id="sheet" aria-label="領収書プレビュー"></article>
+  <article class="sheet" id="sheet" aria-label="書類プレビュー"></article>
 </main>
 
 <style>
@@ -177,15 +182,19 @@ table.keys code{font-weight:600}
   </div>
   <div class="box">
     <h3>リンクを貼り付けて表示を試す</h3>
-    <textarea id="paste" placeholder="https://jun-say.github.io/notion-widgets/receipt/#to=...&amp;items=..."></textarea>
+    <textarea id="paste" placeholder="https://jun-say.github.io/notion-widgets/invoice/#to=...&amp;items=..."></textarea>
     <div class="row"><button class="btn" id="load">このリンクで表示</button><button class="btn" id="reset">サンプルに戻す</button></div>
   </div>
   <div class="box scroll">
     <h3>受け取る項目と、請求書DBのどこから取るか</h3>
     <table class="keys">
       <tr><th>キー</th><th>内容</th><th>Notionの取得元</th></tr>
-      <tr><td><code>no</code></td><td>領収書番号</td><td>請求書 › 請求書番号</td></tr>
-      <tr><td><code>date</code></td><td>領収日</td><td>請求書 › 入金日（<b>新しく追加</b>）</td></tr>
+      <tr><td><code>type</code></td><td>invoice（請求書）／ receipt（領収書）</td><td>押したリンクで決まる</td></tr>
+      <tr><td><code>no</code></td><td>書類番号</td><td>請求書 › 請求書番号</td></tr>
+      <tr><td><code>date</code></td><td>請求書は発行日、領収書は領収日</td><td>請求書 › 発行日 ／ 入金日</td></tr>
+      <tr><td><code>due</code></td><td>お支払期限（請求書のみ）</td><td>請求書 › 支払い期限日</td></tr>
+      <tr><td><code>subject</code></td><td>件名（請求書のみ）</td><td>請求書 › 件名</td></tr>
+      <tr><td><code>bank</code></td><td>お振込先（請求書のみ、改行可）</td><td>担当者 › 銀行情報</td></tr>
       <tr><td><code>to</code> / <code>hon</code></td><td>宛名 / 敬称</td><td>顧客 › 会社名 / 固定で「御中」</td></tr>
       <tr><td><code>for</code></td><td>但し書き</td><td>請求書 › 但し書き（<b>新しく追加</b>）。空なら件名を使う</td></tr>
       <tr><td><code>items</code></td><td>明細。行は「|」、品名・数量・単価は「~」で区切る</td><td>請求内容 › 品名・数量・単価</td></tr>
@@ -200,50 +209,20 @@ table.keys code{font-weight:600}
     </table>
   </div>
   <div class="box">
-    <h3>数式列の下書き（未検証）</h3>
-    <p style="margin:0 0 10px;color:var(--sub);font-size:14px">請求書DBに「領収書」という数式列を作り、これを入れる想定です。Notion上でまだ動作を確かめていません。</p>
-    <pre class="url" style="max-height:none;white-space:pre">let(
-  c, prop("顧客").first(),
-  s, prop("担当者").first(),
-  link("領収書を表示", "https://jun-say.github.io/receipt/#" + [
-    ["no", prop("請求書番号")],
-    ["date", formatDate(prop("入金日"), "YYYY-MM-DD")],
-    ["to", c.prop("会社名")],
-    ["hon", "御中"],
-    ["for", if(empty(prop("但し書き")), prop("件名"), prop("但し書き"))],
-    ["items", prop("請求内容").map(
-      current.prop("品名").replaceAll("[|~]", "・") + "~" +
-      format(current.prop("数量")) + "~" + format(current.prop("単価"))
-    ).join("|")],
-    ["tax", if(prop("消費税を含める"), "10", "0")],
-    ["wh", if(prop("源泉徴収"), "1", "0")],
-    ["from", s.prop("担当者名")],
-    ["addr", s.prop("担当者情報")],
-    ["tel", s.prop("電話")],
-    ["mail", s.prop("メール")],
-    ["reg", "T0000000000000"],
-    ["seal", s.prop("担当者名").substring(0, 2)],
-    ["note", prop("備考")],
-    ["pay", "銀行振込"],
-    ["stamp", "1"]
-  ].map(
-    current.at(0) + "=" + format(current.at(1))
-      .replaceAll("%", "%25").replaceAll("&", "%26")
-      .replaceAll("#", "%23").replaceAll("\n", "%0A")
-  ).join("&"))
-)</pre>
+    <h3>Notion側の仕組み</h3>
+    <p style="margin:0;color:var(--sub);font-size:15px">請求書DBの「請求書」「領収書」列が、このページへのリンクを作ります。必要な項目がそろうとリンクが青く表示され、足りないときは「未入力：〜」と表示されます。</p>
   </div>
 </section>
 
 <script>
 {
-const SAMPLE={no:'C012-20261204-01',date:'2026-12-04',to:'株式会社サンプル商事',hon:'御中',for:'Webデザイン制作費として',
+const SAMPLE={type:'invoice',no:'C012-20261204-01',date:'2026-12-04',due:'2026-12-31',subject:'Webサイト制作（12月分）',bank:'サンプル銀行 渋谷支店\n普通 1234567 ヤマダデザインジムショ',to:'株式会社サンプル商事',hon:'御中',for:'Webデザイン制作費として',
 items:'トップページデザイン~1~180000|下層ページデザイン~4~30000|バナー制作~3~8000',tax:'10',wh:'1',pay:'銀行振込',
 from:'山田デザイン事務所',addr:'〒150-0041\n東京都渋谷区神南1-2-3',tel:'03-0000-0000',mail:'info@example.com',reg:'T1234567890123',seal:'山田',note:'',stamp:'1'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
 const parse=h=>{const o={};h.replace(/^[^#]*#/,'').split('&').forEach(p=>{if(!p)return;const i=p.indexOf('=');if(i<0)return;const k=p.slice(0,i);let v=p.slice(i+1);try{v=decodeURIComponent(v)}catch(e){}o[k]=v});return o};
-const build=d=>'https://jun-say.github.io/notion-widgets/receipt/#'+Object.entries(d).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+const build=d=>'https://jun-say.github.io/notion-widgets/invoice/#'+Object.entries(d).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
 const fmtDate=s=>{const m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s||'');return m?`${m[1]}年${+m[2]}月${+m[3]}日`:esc(s)};
 
 let data={...SAMPLE},theme='min';
@@ -273,46 +252,53 @@ function itemsTable(c){
     c.rows.map(r=>`<tr><td>${esc(r.n)}</td><td class="r num">${r.qty}</td><td class="r num">${yen(r.pr)}</td><td class="r num">${yen(r.amt)}</td></tr>`).join('')}</tbody></table>`;
 }
 const taxLabel=c=>c.rate?`${c.rate}%対象 ${yen(c.sub)}（消費税 ${yen(c.tax)}）`:'';
-const sumRows=c=>`<div><span>小計</span><span class="num">${yen(c.sub)}</span></div>${c.rate?`<div><span>消費税（${c.rate}%）</span><span class="num">${yen(c.tax)}</span></div>`:''}${c.wh?`<div><span>合計</span><span class="num">${yen(c.total)}</span></div><div><span>源泉徴収税額</span><span class="num neg">−${yen(c.wh)}</span></div>`:''}<div class="tot"><span>${c.wh?'差引領収額':'合計'}</span><span class="num">${yen(c.net)}</span></div>`;
+const sumRows=(c,d={})=>`<div><span>小計</span><span class="num">${yen(c.sub)}</span></div>${c.rate?`<div><span>消費税（${c.rate}%）</span><span class="num">${yen(c.tax)}</span></div>`:''}${c.wh?`<div><span>合計</span><span class="num">${yen(c.total)}</span></div><div><span>源泉徴収税額</span><span class="num neg">−${yen(c.wh)}</span></div>`:''}<div class="tot"><span>${c.wh?(isInv(d)?'差引ご請求額':'差引領収額'):(isInv(d)?'ご請求金額':'合計')}</span><span class="num">${yen(c.net)}</span></div>`;
 const amtLabel=c=>c.wh?'源泉徴収後':(c.rate?'税込':'');
 const contact=d=>[d.tel&&'TEL '+esc(d.tel),d.mail&&esc(d.mail)].filter(Boolean).join('<br>');
 const issuer=d=>`<b>${esc(d.from)}</b><span class="pre">${esc(d.addr)}</span>${contact(d)?'<br>'+contact(d):''}${d.reg?'<br>登録番号 '+esc(d.reg):''}`;
 const memo=d=>d.note?`<div class="memo">備考：${esc(d.note)}</div>`:'';
-const stampNote=d=>d.stamp==='1'?'電子発行のため収入印紙は不要です':'';
+const stampNote=d=>!isInv(d)&&d.stamp==='1'?'電子発行のため収入印紙は不要です':'';
 
+const isInv=d=>d.type!=='receipt';
+const L=d=>isInv(d)?{t:'請求書',en:'Invoice',amt:'ご請求金額'}:{t:'領収書',en:'Receipt',amt:'領収金額'};
+const lead=(d,c,wa)=>isInv(d)
+  ?`件名　${esc(d.subject||d.for)}<small>下記のとおりご請求申し上げます。${d.due?'お支払期限：'+fmtDate(d.due):''}</small>`
+  :`但し　${esc(d.for)}<small>${wa?`上記正に領収いたしました（${[amtLabel(c),esc(d.pay||'')].filter(Boolean).join('・')}）`:'上記の金額を正に領収いたしました。'+(d.pay?'お支払方法：'+esc(d.pay):'')}</small>`;
+const bank=d=>isInv(d)&&d.bank?`<div class="bank"><b>お振込先</b><span class="pre">${esc(d.bank)}</span></div>`:'';
+const metaDate=d=>(isInv(d)?'発行日 ':'')+fmtDate(d.date);
 const T={
 min:(d,c)=>`<div class="paper t-min">
-  <div class="hd"><div><div class="en">Receipt</div><h2>領収書</h2></div>
-  <div class="meta">No. ${esc(d.no)}<br>${fmtDate(d.date)}</div></div>
+  <div class="hd"><div><div class="en">${L(d).en}</div><h2>${L(d).t}</h2></div>
+  <div class="meta">No. ${esc(d.no)}<br>${metaDate(d)}</div></div>
   <div class="to">${esc(d.to)} ${esc(d.hon||'様')}</div>
   <div class="amt"><b class="num">${yen(c.net)}-</b><span>${amtLabel(c)?'（'+amtLabel(c)+'）':''}</span></div>
-  <div class="tad">但し　${esc(d.for)}<small>上記の金額を正に領収いたしました。${d.pay?'お支払方法：'+esc(d.pay):''}</small></div>
+  <div class="tad">${lead(d,c)}</div>
   ${itemsTable(c)}
-  <div class="sum">${sumRows(c)}</div>${memo(d)}
+  <div class="sum">${sumRows(c,d)}</div>${bank(d)}${memo(d)}
   <div class="ft"><div class="note">${taxLabel(c)}<br>${stampNote(d)}</div>
   <div style="display:flex;align-items:center;gap:1em"><div class="iss">${issuer(d)}</div>${seal(d.seal,d.sealimg)}</div></div>
 </div>`,
 wa:(d,c)=>`<div class="paper t-wa"><div class="frame"></div>
-  <h2>領収書</h2>
-  <div class="meta"><span>No. ${esc(d.no)}</span><span>${fmtDate(d.date)}</span></div>
+  <h2>${L(d).t}</h2>
+  <div class="meta"><span>No. ${esc(d.no)}</span><span>${metaDate(d)}</span></div>
   <div class="to">${esc(d.to)}　${esc(d.hon||'様')}</div>
-  <div class="amt"><span>金</span><b class="num">${Math.round(c.net).toLocaleString('ja-JP')}</b><span>円也</span></div>
-  <div class="tad">但し　${esc(d.for)}<small>上記正に領収いたしました（${[amtLabel(c),esc(d.pay||'')].filter(Boolean).join('・')}）</small></div>
+  <div class="amt"><span>金</span><b class="num">${Math.round(c.net).toLocaleString('ja-JP')}</b><span>円${isInv(d)?'':'也'}</span></div>
+  <div class="tad">${lead(d,c,1)}</div>
   ${itemsTable(c)}
-  <div class="sum"><span>税抜金額 <span class="num">${yen(c.sub)}</span></span>${c.rate?`<span>消費税（${c.rate}%） <span class="num">${yen(c.tax)}</span></span>`:''}${c.wh?`<span>源泉徴収税額 <span class="num neg">−${yen(c.wh)}</span></span>`:''}</div>${memo(d)}
+  <div class="sum"><span>税抜金額 <span class="num">${yen(c.sub)}</span></span>${c.rate?`<span>消費税（${c.rate}%） <span class="num">${yen(c.tax)}</span></span>`:''}${c.wh?`<span>源泉徴収税額 <span class="num neg">−${yen(c.wh)}</span></span>`:''}</div>${bank(d)}${memo(d)}
   <div class="note" style="margin-top:.6em">${stampNote(d)}</div>
   <div class="ft"><div class="iss">${issuer(d)}</div>${seal(d.seal,d.sealimg)}</div>
 </div>`,
 brand:(d,c)=>`<div class="paper t-brand">
   <aside class="side"><b>${esc(d.from)}</b><div class="iss"><span class="pre">${esc(d.addr)}</span>${contact(d)?'<br>'+contact(d):''}${d.reg?'<br>登録番号<br>'+esc(d.reg):''}</div></aside>
   <div class="main">
-    <h2>領収書</h2>
-    <div class="meta"><span>No. ${esc(d.no)}</span><span>${fmtDate(d.date)}</span></div>
+    <h2>${L(d).t}</h2>
+    <div class="meta"><span>No. ${esc(d.no)}</span><span>${metaDate(d)}</span></div>
     <div class="to">${esc(d.to)} ${esc(d.hon||'様')}</div>
-    <div class="amt"><small>領収金額${amtLabel(c)?'（'+amtLabel(c)+'）':''}</small><b class="num">${yen(c.net)}</b></div>
-    <div class="tad">但し　${esc(d.for)}<small>上記の金額を正に領収いたしました。${d.pay?'お支払方法：'+esc(d.pay):''}</small></div>
+    <div class="amt"><small>${L(d).amt}${amtLabel(c)?'（'+amtLabel(c)+'）':''}</small><b class="num">${yen(c.net)}</b></div>
+    <div class="tad">${lead(d,c)}</div>
     ${itemsTable(c)}
-    <div class="sum">${sumRows(c)}</div>${memo(d)}
+    <div class="sum">${sumRows(c,d)}</div>${bank(d)}${memo(d)}
     <div class="ft"><div class="note">${taxLabel(c)}<br>${stampNote(d)}</div>${seal(d.seal,d.sealimg)}</div>
   </div>
 </div>`};
@@ -323,14 +309,16 @@ function render(){
   sheet.innerHTML=T[theme](data,calc(data));
   document.getElementById('url').textContent=build(data);
 }
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
-  theme=b.dataset.t;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();
+document.querySelectorAll('.seg button[data-t]').forEach(b=>b.addEventListener('click',()=>{
+  theme=b.dataset.t;document.querySelectorAll('.seg button[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();
 }));
 accent.addEventListener('input',render);
 const tTax=document.getElementById('tTax'),tWh=document.getElementById('tWh');
 tTax.addEventListener('change',()=>{data.tax=tTax.checked?'10':'0';render()});
 tWh.addEventListener('change',()=>{data.wh=tWh.checked?'1':'0';render()});
-const syncT=()=>{tTax.checked=(parseFloat(data.tax)||0)>0;tWh.checked=data.wh==='1'};
+const syncT=()=>{tTax.checked=(parseFloat(data.tax)||0)>0;tWh.checked=data.wh==='1';document.querySelectorAll('#kind button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===(isInv(data)?'invoice':'receipt')))};
+document.querySelectorAll('#kind button').forEach(b=>b.addEventListener('click',()=>{data.type=b.dataset.k;if(b.dataset.k==='receipt'&&!data.for)data.for=data.subject||'';syncT();render();setDocTitle()}));
+const setDocTitle=()=>{document.title=[L(data).t,data.no,data.to].filter(Boolean).join('_')};
 const msg=document.getElementById('msg');
 document.getElementById('pdf').addEventListener('click',()=>{
   try{window.print();msg.textContent='印刷画面で送信先を「PDFに保存」にしてください。開かない場合はブラウザのメニューから印刷してください。'}
@@ -348,19 +336,19 @@ document.getElementById('reset').addEventListener('click',()=>{data={...SAMPLE};
 
 // デザインと色は前回の選択を覚えておく（リンクの design / color が優先）
 const store={get:k=>{try{return localStorage.getItem('receipt.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('receipt.'+k,v)}catch(e){}}};
-const setTheme=t=>{if(!T[t])return;theme=t;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===t))};
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>store.set('design',b.dataset.t)));
+const setTheme=t=>{if(!T[t])return;theme=t;document.querySelectorAll('.seg button[data-t]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===t))};
+document.querySelectorAll('.seg button[data-t]').forEach(b=>b.addEventListener('click',()=>store.set('design',b.dataset.t)));
 accent.addEventListener('change',()=>store.set('color',accent.value));
 const h=location.hash;
 const fromLink=h.includes('=');
 if(fromLink){
   data={...parse(h)};
   document.querySelector('.how').hidden=true;
-  document.querySelector('.top h1').textContent='領収書';
+  document.querySelector('.top h1').textContent=L(data).t;
   document.querySelector('.top p').hidden=true;
   msg.textContent='Notionのデータで表示しています。デザインを選んで「PDFで保存」を押してください。';
   // PDF保存時のファイル名になる
-  document.title=['領収書',data.no,data.to].filter(Boolean).join('_');
+  setDocTitle();
 }
 setTheme(data.design||store.get('design')||'min');
 const col=data.color?'#'+String(data.color).replace(/^#/,''):store.get('color');
