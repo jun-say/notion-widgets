@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>移動しました</title>
+<script>
+// 旧URL（/receipt/）から新URL（/invoice/）へ。#以降のデータはそのまま引き継ぐ
+var h=location.hash||'';
+if(h&&h.indexOf('type=')<0)h='#type=receipt&'+h.slice(1);
+location.replace('../invoice/'+h);
+</script>
+</head>
+<body><p>新しいページに移動しています。<a href="../invoice/">こちら</a></p></body>
+</html>
