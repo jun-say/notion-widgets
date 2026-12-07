@@ -40,4 +40,17 @@ Notionのページに `/embed` で貼って使える、シンプルなウィジ�
 
 組み合わせ例：`clock/?theme=dark&font=rounded`
 
+## 領収書（receipt）
+
+Notionの請求書データベースから、デザインされた領収書（A4）を表示してPDFに保存するページです。埋め込みではなく、Notionの数式列が作るリンクから開いて使います。
+
+URL：`https://jun-say.github.io/notion-widgets/receipt/#no=...&to=...&items=...`
+
+- データはURLの `#` より後ろで渡すため、サーバーには送られません。
+- デザインは3種類（ミニマル／和モダン／ブランド）。前回選んだデザインと色を覚えます。
+- 消費税（`tax`）と源泉徴収（`wh`）に対応。源泉徴収は10.21%、100万円を超える部分は20.42%で、1円未満は切り捨て。
+- リンクなしで開くと、サンプルデータと受け取れる項目の一覧が表示されます。
+
+主な項目：`no` `date` `to` `hon` `for` `items`（行は `|`、品名・数量・単価は `~` で区切る）`tax` `wh` `whbase` `from` `addr` `tel` `mail` `reg` `seal` `sealimg` `note` `pay` `stamp` `design` `color`
+
 天気データ：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）

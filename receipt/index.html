@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>領収書テンプレ 試作</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 静かで正確な事務書類。主役は紙そのもの
+   IDEA: 机に置かれた一枚の領収書。見本帳のように書体違いを並べ替える
+   PICTURE: A4の紙面そのもの（画面の主役）
+   COLOUR and TYPE: 紙は常に白、周りは墨のグレー。朱(#c8322b)は印影だけ。Noto Sans JP / Shippori Mincho / Zen Kaku Gothic New
+   LAYOUT: 上に操作列、中央に紙、下にNotionリンクの仕組み */
+:root{color-scheme:light dark;--bg:light-dark(#e9e9e6,#1b1c1e);--ink:light-dark(#1d1d1f,#ececea);--sub:light-dark(#5d5d60,#a3a3a6);--line:light-dark(#cfcfcb,#3a3b3f);--card:light-dark(#fff,#26272a);--acc:#2f5bd3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1000px;margin:0 auto}
+.top h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;margin:0 0 4px;font-weight:700}
+.top p{margin:0;color:var(--sub);font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:20px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;padding:0 16px;min-height:40px;border-radius:999px;cursor:pointer;font-size:15px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.col{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}
+.col input{width:44px;height:40px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--card)}
+.tg{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px;cursor:pointer;white-space:nowrap}
+.tg input{width:20px;height:20px;accent-color:var(--ink)}
+.pdf{margin-left:auto;border:0;background:var(--acc);color:#fff;min-height:44px;padding:0 22px;border-radius:999px;font-weight:700;cursor:pointer}
+.msg{font-size:13px;color:var(--sub);margin-top:8px;min-height:1.4em}
+@media(max-width:600px){.pdf{margin-left:0;width:100%}.seg{width:100%}.seg button{flex:1;padding:0 6px}}
+</style>
+<header class="band top" style="padding-bottom:12px">
+  <h1>Notionの請求データから領収書を出力</h1>
+  <p>請求書DB（請求内容・顧客・担当者）の項目に合わせた試作です。消費税と源泉徴収は、Notionのチェックボックスと同じようにオン・オフできます。</p>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="デザイン">
+      <button data-t="min" aria-pressed="true">ミニマル</button>
+      <button data-t="wa" aria-pressed="false">和モダン</button>
+      <button data-t="brand" aria-pressed="false">ブランド</button>
+    </div>
+    <label class="tg"><input type="checkbox" id="tTax" checked> 消費税</label>
+    <label class="tg"><input type="checkbox" id="tWh" checked> 源泉徴収</label>
+    <label class="col">アクセント色 <input type="color" id="accent" value="#2f5bd3"></label>
+    <button class="pdf" id="pdf">PDFで保存</button>
+  </div>
+  <div class="msg" id="msg">サンプルデータで表示しています。</div>
+</header>
+
+<style>
+.stage{display:flex;justify-content:center;padding-top:8px}
+.sheet{width:min(100%,794px);aspect-ratio:210/297;background:#fff;color:#1a1a1a;container-type:inline-size;box-shadow:0 1px 2px rgb(0 0 0/.08),0 18px 50px -20px rgb(0 0 0/.35);position:relative;overflow:hidden}
+.paper{position:absolute;inset:0;font-size:1.95cqw;line-height:1.6}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.r,table.it .r{text-align:right}
+table.it{width:100%;border-collapse:collapse;font-size:.92em}
+table.it th{font-weight:500;text-align:left;padding:.5em .4em;font-size:.85em}
+table.it td{padding:.62em .4em;vertical-align:top}
+.seal{width:5.2em;height:5.2em;flex:none}
+.note{font-size:.72em;color:#777}
+.pre{white-space:pre-line}
+.neg{color:#b42318}
+.memo{font-size:.78em;color:#555;margin-top:1em;white-space:pre-line}
+.sealimg{width:5.2em;height:5.2em;object-fit:contain;flex:none}
+
+/* ミニマル */
+.t-min{padding:9% 9.5%;font-family:Inter,"Noto Sans JP",sans-serif;display:flex;flex-direction:column}
+.t-min .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:.12em solid #111;padding-bottom:1em}
+.t-min h2{margin:0;font-size:3em;line-height:1;font-weight:700;letter-spacing:.04em}
+.t-min .en{font-size:.8em;color:#888;margin-bottom:.4em}
+.t-min .meta{font-size:.82em;color:#555;text-align:right;line-height:1.8}
+.t-min .to{margin-top:2.4em;font-size:1.35em;font-weight:500;border-bottom:1px solid #ccc;padding-bottom:.3em;display:inline-block;min-width:55%}
+.t-min .amt{margin-top:1.8em;display:flex;align-items:baseline;gap:.6em;flex-wrap:wrap}
+.t-min .amt b{font-size:3.6em;line-height:1;font-weight:700;letter-spacing:-.01em}
+.t-min .amt span{color:#666;font-size:.85em}
+.t-min .tad{margin-top:.8em;font-size:.92em}
+.t-min .tad small{color:#777;display:block;font-size:.85em}
+.t-min table.it{margin-top:2.2em}
+.t-min table.it th{border-bottom:1px solid #111;color:#555}
+.t-min table.it td{border-bottom:1px solid #e6e6e6}
+.t-min .sum{margin-left:auto;width:52%;margin-top:1em;font-size:.9em}
+.t-min .sum div{display:flex;justify-content:space-between;padding:.25em .4em}
+.t-min .sum .tot{border-top:1px solid #111;margin-top:.3em;padding-top:.5em;font-weight:700}
+.t-min .ft{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:1em}
+.t-min .iss{font-size:.85em;line-height:1.75}
+.t-min .iss b{font-size:1.2em;display:block}
+
+/* 和モダン */
+.t-wa{padding:7.5% 8.5% 10%;font-family:"Shippori Mincho",serif;display:flex;flex-direction:column}
+.t-wa .frame{position:absolute;inset:4.5%;border:.1em solid #222;outline:1px solid #222;outline-offset:-.5em;pointer-events:none}
+.t-wa h2{text-align:center;margin:.4em 0 0;font-size:2.7em;font-weight:700;letter-spacing:.9em;text-indent:.9em}
+.t-wa .meta{display:flex;justify-content:flex-end;gap:2em;font-size:.85em;margin-top:1.6em}
+.t-wa .to{margin-top:1.2em;font-size:1.45em;border-bottom:1px solid #222;width:62%;padding-bottom:.15em}
+.t-wa .amt{margin:2em auto 0;width:78%;border:1px solid #222;background:#f6f5f1;display:flex;align-items:center;justify-content:center;gap:.5em;padding:.8em 1em}
+.t-wa .amt b{font-size:2.9em;font-weight:700;line-height:1.1}
+.t-wa .amt span{font-size:1.3em}
+.t-wa .tad{text-align:center;margin-top:1em;font-size:1em}
+.t-wa .tad small{display:block;font-size:.8em;color:#555}
+.t-wa table.it{margin-top:1.8em;border-top:1px solid #222;border-bottom:1px solid #222}
+.t-wa table.it th{border-bottom:1px solid #222;background:#f6f5f1}
+.t-wa table.it td{border-bottom:1px dotted #aaa}
+.t-wa .sum{display:flex;justify-content:flex-end;gap:1.6em;margin-top:.8em;font-size:.88em;flex-wrap:wrap}
+.t-wa .ft{margin-top:auto;display:flex;justify-content:flex-end;align-items:center;gap:1em}
+.t-wa .iss{text-align:right;font-size:.88em;line-height:1.8}
+.t-wa .iss b{font-size:1.25em;display:block}
+
+/* ブランド */
+.t-brand{display:grid;grid-template-columns:24% 1fr;font-family:"Zen Kaku Gothic New",sans-serif}
+.t-brand .side{background:var(--brand);color:#fff;padding:22% 12%;display:flex;flex-direction:column;justify-content:space-between}
+.t-brand .side b{font-size:1.05em;line-height:1.35;display:block}
+.t-brand .side .iss{font-size:.78em;line-height:1.8;opacity:.92}
+.t-brand .main{padding:11% 9% 9%;display:flex;flex-direction:column}
+.t-brand h2{margin:0;font-size:2.8em;line-height:1;font-weight:700}
+.t-brand .meta{display:flex;gap:2em;font-size:.82em;color:#666;margin-top:1em}
+.t-brand .to{margin-top:2em;font-size:1.3em;font-weight:500}
+.t-brand .amt{margin-top:1.3em;background:color-mix(in srgb,var(--brand) 9%,#fff);border-left:.35em solid var(--brand);padding:1em 1.2em}
+.t-brand .amt small{display:block;font-size:.8em;color:#555}
+.t-brand .amt b{font-size:3.1em;line-height:1.15;color:var(--brand);font-weight:700}
+.t-brand .tad{margin-top:.9em;font-size:.92em}
+.t-brand .tad small{display:block;color:#777;font-size:.85em}
+.t-brand table.it{margin-top:1.8em}
+.t-brand table.it th{color:var(--brand);border-bottom:.15em solid var(--brand)}
+.t-brand table.it td{border-bottom:1px solid #eee}
+.t-brand .sum{margin-left:auto;width:58%;margin-top:.8em;font-size:.9em}
+.t-brand .sum div{display:flex;justify-content:space-between;padding:.25em .4em}
+.t-brand .sum .tot{background:var(--brand);color:#fff;padding:.5em .6em;margin-top:.3em;font-weight:700}
+.t-brand .ft{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end}
+
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  header,.how,.msg{display:none!important}
+  .band{padding:0}
+  .sheet{width:210mm;box-shadow:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<main class="band stage" style="padding-top:4px">
+  <article class="sheet" id="sheet" aria-label="領収書プレビュー"></article>
+</main>
+
+<style>
+.how{max-width:1000px;margin:0 auto}
+.how h2{font-size:22px;margin:0 0 6px}
+.how>p{margin:0 0 16px;color:var(--sub);max-width:68ch}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.box+.box{margin-top:14px}
+.box h3{font-size:16px;margin:0 0 8px}
+.url{font:13px/1.6 ui-monospace,Menlo,monospace;background:light-dark(#f3f3f1,#1f2023);padding:12px;border-radius:10px;max-height:9.5em;overflow:auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.btn{border:1px solid var(--line);background:var(--card);min-height:44px;padding:0 18px;border-radius:999px;cursor:pointer}
+textarea{width:100%;min-height:90px;font:14px/1.5 ui-monospace,Menlo,monospace;background:light-dark(#fff,#1f2023);border:1px solid var(--line);border-radius:10px;padding:10px}
+table.keys{width:100%;border-collapse:collapse;font-size:14px}
+table.keys th,table.keys td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.keys code{font-weight:600}
+</style>
+<section class="band how">
+  <h2>Notionからはこの形のリンクで渡します</h2>
+  <p>請求書DBの数式列でこのリンクを組み立てます。データは「#」より後ろに入るので、表示ページのサーバーには送られません。</p>
+  <div class="box">
+    <h3>今表示しているデータのリンク</h3>
+    <div class="url" id="url"></div>
+    <div class="row"><button class="btn" id="copy">リンクをコピー</button></div>
+  </div>
+  <div class="box">
+    <h3>リンクを貼り付けて表示を試す</h3>
+    <textarea id="paste" placeholder="https://jun-say.github.io/notion-widgets/receipt/#to=...&amp;items=..."></textarea>
+    <div class="row"><button class="btn" id="load">このリンクで表示</button><button class="btn" id="reset">サンプルに戻す</button></div>
+  </div>
+  <div class="box scroll">
+    <h3>受け取る項目と、請求書DBのどこから取るか</h3>
+    <table class="keys">
+      <tr><th>キー</th><th>内容</th><th>Notionの取得元</th></tr>
+      <tr><td><code>no</code></td><td>領収書番号</td><td>請求書 › 請求書番号</td></tr>
+      <tr><td><code>date</code></td><td>領収日</td><td>請求書 › 入金日（<b>新しく追加</b>）</td></tr>
+      <tr><td><code>to</code> / <code>hon</code></td><td>宛名 / 敬称</td><td>顧客 › 会社名 / 固定で「御中」</td></tr>
+      <tr><td><code>for</code></td><td>但し書き</td><td>請求書 › 但し書き（<b>新しく追加</b>）。空なら件名を使う</td></tr>
+      <tr><td><code>items</code></td><td>明細。行は「|」、品名・数量・単価は「~」で区切る</td><td>請求内容 › 品名・数量・単価</td></tr>
+      <tr><td><code>tax</code></td><td>税率。0なら消費税なし</td><td>請求書 › 消費税を含める（オンで10）</td></tr>
+      <tr><td><code>wh</code></td><td>1なら源泉徴収（10.21%、100万円超の部分は20.42%）を差し引く</td><td>請求書 › 源泉徴収（<b>新しく追加</b>）</td></tr>
+      <tr><td><code>from</code> / <code>addr</code></td><td>発行者名 / 住所など（改行可）</td><td>担当者 › 担当者名 / 担当者情報</td></tr>
+      <tr><td><code>tel</code> / <code>mail</code></td><td>連絡先</td><td>担当者 › 電話 / メール</td></tr>
+      <tr><td><code>reg</code></td><td>インボイス登録番号</td><td>担当者に列を追加するか、数式に直接書く</td></tr>
+      <tr><td><code>seal</code> / <code>sealimg</code></td><td>印影の文字 / 印影画像のURL</td><td>担当者名の先頭2文字 / 公開URLの画像（Notionの印鑑画像は期限付きURLのため不可）</td></tr>
+      <tr><td><code>note</code></td><td>備考</td><td>請求書 › 備考</td></tr>
+      <tr><td><code>pay</code> / <code>stamp</code></td><td>支払方法 / 1で「収入印紙は不要」を表示</td><td>固定値</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <h3>数式列の下書き（未検証）</h3>
+    <p style="margin:0 0 10px;color:var(--sub);font-size:14px">請求書DBに「領収書」という数式列を作り、これを入れる想定です。Notion上でまだ動作を確かめていません。</p>
+    <pre class="url" style="max-height:none;white-space:pre">let(
+  c, prop("顧客").first(),
+  s, prop("担当者").first(),
+  link("領収書を表示", "https://jun-say.github.io/receipt/#" + [
+    ["no", prop("請求書番号")],
+    ["date", formatDate(prop("入金日"), "YYYY-MM-DD")],
+    ["to", c.prop("会社名")],
+    ["hon", "御中"],
+    ["for", if(empty(prop("但し書き")), prop("件名"), prop("但し書き"))],
+    ["items", prop("請求内容").map(
+      current.prop("品名").replaceAll("[|~]", "・") + "~" +
+      format(current.prop("数量")) + "~" + format(current.prop("単価"))
+    ).join("|")],
+    ["tax", if(prop("消費税を含める"), "10", "0")],
+    ["wh", if(prop("源泉徴収"), "1", "0")],
+    ["from", s.prop("担当者名")],
+    ["addr", s.prop("担当者情報")],
+    ["tel", s.prop("電話")],
+    ["mail", s.prop("メール")],
+    ["reg", "T0000000000000"],
+    ["seal", s.prop("担当者名").substring(0, 2)],
+    ["note", prop("備考")],
+    ["pay", "銀行振込"],
+    ["stamp", "1"]
+  ].map(
+    current.at(0) + "=" + format(current.at(1))
+      .replaceAll("%", "%25").replaceAll("&", "%26")
+      .replaceAll("#", "%23").replaceAll("\n", "%0A")
+  ).join("&"))
+)</pre>
+  </div>
+</section>
+
+<script>
+{
+const SAMPLE={no:'C012-20261204-01',date:'2026-12-04',to:'株式会社サンプル商事',hon:'御中',for:'Webデザイン制作費として',
+items:'トップページデザイン~1~180000|下層ページデザイン~4~30000|バナー制作~3~8000',tax:'10',wh:'1',pay:'銀行振込',
+from:'山田デザイン事務所',addr:'〒150-0041\n東京都渋谷区神南1-2-3',tel:'03-0000-0000',mail:'info@example.com',reg:'T1234567890123',seal:'山田',note:'',stamp:'1'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const parse=h=>{const o={};h.replace(/^[^#]*#/,'').split('&').forEach(p=>{if(!p)return;const i=p.indexOf('=');if(i<0)return;const k=p.slice(0,i);let v=p.slice(i+1);try{v=decodeURIComponent(v)}catch(e){}o[k]=v});return o};
+const build=d=>'https://jun-say.github.io/notion-widgets/receipt/#'+Object.entries(d).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+const fmtDate=s=>{const m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s||'');return m?`${m[1]}年${+m[2]}月${+m[3]}日`:esc(s)};
+
+let data={...SAMPLE},theme='min';
+const sheet=document.getElementById('sheet');
+
+function calc(d){
+  const rate=(parseFloat(d.tax)||0)/100,incl=d.incl==='1';
+  const rows=(d.items||'').replace(/,\s*\|/g,'|').split('|').filter(Boolean).map(r=>{const[n,q,p]=r.split('~');const qty=parseFloat(q)||0,pr=parseFloat(String(p??'').replace(/,/g,''))||0;return{n,qty,pr,amt:qty*pr}});
+  const base=rows.reduce((a,r)=>a+r.amt,0);
+  let sub,tax,total;
+  if(incl){total=base;tax=Math.floor(total*rate/(1+rate));sub=total-tax}else{sub=base;tax=Math.floor(sub*rate);total=sub+tax}
+  // 源泉徴収：税抜と消費税を分けて記載しているので税抜額を対象（whbase=in で税込額）
+  const A=d.whbase==='in'?total:sub;
+  const wh=d.wh==='1'?Math.floor(A<=1e6?A*0.1021:(A-1e6)*0.2042+102100):0;
+  return{rows,sub,tax,total,wh,net:total-wh,rate:Math.round(rate*100)};
+}
+function seal(t,img){
+  if(img)return `<img class="sealimg" src="${esc(img)}" alt="印影">`;
+  const s=esc((t||'').slice(0,4));const v=[...(t||'').slice(0,4)];
+  const two=v.length>2;
+  const txt=two?`<text x="50" y="44" text-anchor="middle" font-size="26">${esc(v.slice(0,2).join(''))}</text><text x="50" y="74" text-anchor="middle" font-size="26">${esc(v.slice(2).join(''))}</text>`
+    :`<text x="50" y="${v.length>1?44:62}" text-anchor="middle" font-size="${v.length>1?28:36}">${esc(v[0]||'')}</text>${v[1]?`<text x="50" y="76" text-anchor="middle" font-size="28">${esc(v[1])}</text>`:''}`;
+  return s?`<svg class="seal" viewBox="0 0 100 100" aria-label="印影"><circle cx="50" cy="50" r="44" fill="none" stroke="#c8322b" stroke-width="4"/><g fill="#c8322b" font-family="Shippori Mincho,serif" font-weight="700">${txt}</g></svg>`:'';
+}
+function itemsTable(c){
+  return `<table class="it"><thead><tr><th>品目</th><th class="r">数量</th><th class="r">単価</th><th class="r">金額</th></tr></thead><tbody>${
+    c.rows.map(r=>`<tr><td>${esc(r.n)}</td><td class="r num">${r.qty}</td><td class="r num">${yen(r.pr)}</td><td class="r num">${yen(r.amt)}</td></tr>`).join('')}</tbody></table>`;
+}
+const taxLabel=c=>c.rate?`${c.rate}%対象 ${yen(c.sub)}（消費税 ${yen(c.tax)}）`:'';
+const sumRows=c=>`<div><span>小計</span><span class="num">${yen(c.sub)}</span></div>${c.rate?`<div><span>消費税（${c.rate}%）</span><span class="num">${yen(c.tax)}</span></div>`:''}${c.wh?`<div><span>合計</span><span class="num">${yen(c.total)}</span></div><div><span>源泉徴収税額</span><span class="num neg">−${yen(c.wh)}</span></div>`:''}<div class="tot"><span>${c.wh?'差引領収額':'合計'}</span><span class="num">${yen(c.net)}</span></div>`;
+const amtLabel=c=>c.wh?'源泉徴収後':(c.rate?'税込':'');
+const contact=d=>[d.tel&&'TEL '+esc(d.tel),d.mail&&esc(d.mail)].filter(Boolean).join('<br>');
+const issuer=d=>`<b>${esc(d.from)}</b><span class="pre">${esc(d.addr)}</span>${contact(d)?'<br>'+contact(d):''}${d.reg?'<br>登録番号 '+esc(d.reg):''}`;
+const memo=d=>d.note?`<div class="memo">備考：${esc(d.note)}</div>`:'';
+const stampNote=d=>d.stamp==='1'?'電子発行のため収入印紙は不要です':'';
+
+const T={
+min:(d,c)=>`<div class="paper t-min">
+  <div class="hd"><div><div class="en">Receipt</div><h2>領収書</h2></div>
+  <div class="meta">No. ${esc(d.no)}<br>${fmtDate(d.date)}</div></div>
+  <div class="to">${esc(d.to)} ${esc(d.hon||'様')}</div>
+  <div class="amt"><b class="num">${yen(c.net)}-</b><span>${amtLabel(c)?'（'+amtLabel(c)+'）':''}</span></div>
+  <div class="tad">但し　${esc(d.for)}<small>上記の金額を正に領収いたしました。${d.pay?'お支払方法：'+esc(d.pay):''}</small></div>
+  ${itemsTable(c)}
+  <div class="sum">${sumRows(c)}</div>${memo(d)}
+  <div class="ft"><div class="note">${taxLabel(c)}<br>${stampNote(d)}</div>
+  <div style="display:flex;align-items:center;gap:1em"><div class="iss">${issuer(d)}</div>${seal(d.seal,d.sealimg)}</div></div>
+</div>`,
+wa:(d,c)=>`<div class="paper t-wa"><div class="frame"></div>
+  <h2>領収書</h2>
+  <div class="meta"><span>No. ${esc(d.no)}</span><span>${fmtDate(d.date)}</span></div>
+  <div class="to">${esc(d.to)}　${esc(d.hon||'様')}</div>
+  <div class="amt"><span>金</span><b class="num">${Math.round(c.net).toLocaleString('ja-JP')}</b><span>円也</span></div>
+  <div class="tad">但し　${esc(d.for)}<small>上記正に領収いたしました（${[amtLabel(c),esc(d.pay||'')].filter(Boolean).join('・')}）</small></div>
+  ${itemsTable(c)}
+  <div class="sum"><span>税抜金額 <span class="num">${yen(c.sub)}</span></span>${c.rate?`<span>消費税（${c.rate}%） <span class="num">${yen(c.tax)}</span></span>`:''}${c.wh?`<span>源泉徴収税額 <span class="num neg">−${yen(c.wh)}</span></span>`:''}</div>${memo(d)}
+  <div class="note" style="margin-top:.6em">${stampNote(d)}</div>
+  <div class="ft"><div class="iss">${issuer(d)}</div>${seal(d.seal,d.sealimg)}</div>
+</div>`,
+brand:(d,c)=>`<div class="paper t-brand">
+  <aside class="side"><b>${esc(d.from)}</b><div class="iss"><span class="pre">${esc(d.addr)}</span>${contact(d)?'<br>'+contact(d):''}${d.reg?'<br>登録番号<br>'+esc(d.reg):''}</div></aside>
+  <div class="main">
+    <h2>領収書</h2>
+    <div class="meta"><span>No. ${esc(d.no)}</span><span>${fmtDate(d.date)}</span></div>
+    <div class="to">${esc(d.to)} ${esc(d.hon||'様')}</div>
+    <div class="amt"><small>領収金額${amtLabel(c)?'（'+amtLabel(c)+'）':''}</small><b class="num">${yen(c.net)}</b></div>
+    <div class="tad">但し　${esc(d.for)}<small>上記の金額を正に領収いたしました。${d.pay?'お支払方法：'+esc(d.pay):''}</small></div>
+    ${itemsTable(c)}
+    <div class="sum">${sumRows(c)}</div>${memo(d)}
+    <div class="ft"><div class="note">${taxLabel(c)}<br>${stampNote(d)}</div>${seal(d.seal,d.sealimg)}</div>
+  </div>
+</div>`};
+
+const accent=document.getElementById('accent');
+function render(){
+  sheet.style.setProperty('--brand',accent.value);
+  sheet.innerHTML=T[theme](data,calc(data));
+  document.getElementById('url').textContent=build(data);
+}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
+  theme=b.dataset.t;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();
+}));
+accent.addEventListener('input',render);
+const tTax=document.getElementById('tTax'),tWh=document.getElementById('tWh');
+tTax.addEventListener('change',()=>{data.tax=tTax.checked?'10':'0';render()});
+tWh.addEventListener('change',()=>{data.wh=tWh.checked?'1':'0';render()});
+const syncT=()=>{tTax.checked=(parseFloat(data.tax)||0)>0;tWh.checked=data.wh==='1'};
+const msg=document.getElementById('msg');
+document.getElementById('pdf').addEventListener('click',()=>{
+  try{window.print();msg.textContent='印刷画面で送信先を「PDFに保存」にしてください。開かない場合はブラウザのメニューから印刷してください。'}
+  catch(e){msg.textContent='このプレビューでは印刷画面を開けません。GitHub Pagesに置いた版で動きます。'}
+});
+document.getElementById('copy').addEventListener('click',async e=>{
+  try{await navigator.clipboard.writeText(build(data));e.target.textContent='コピーしました'}catch(err){e.target.textContent='コピーできませんでした'}
+  setTimeout(()=>e.target.textContent='リンクをコピー',1600);
+});
+document.getElementById('load').addEventListener('click',()=>{
+  const v=document.getElementById('paste').value.trim();if(!v.includes('#')){msg.textContent='「#」を含むリンクを貼り付けてください。';return}
+  data={...parse(v)};msg.textContent='貼り付けたリンクのデータで表示しています。';syncT();render();
+});
+document.getElementById('reset').addEventListener('click',()=>{data={...SAMPLE};msg.textContent='サンプルデータで表示しています。';syncT();render()});
+
+// デザインと色は前回の選択を覚えておく（リンクの design / color が優先）
+const store={get:k=>{try{return localStorage.getItem('receipt.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('receipt.'+k,v)}catch(e){}}};
+const setTheme=t=>{if(!T[t])return;theme=t;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===t))};
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>store.set('design',b.dataset.t)));
+accent.addEventListener('change',()=>store.set('color',accent.value));
+const h=location.hash;
+const fromLink=h.includes('=');
+if(fromLink){
+  data={...parse(h)};
+  document.querySelector('.how').hidden=true;
+  document.querySelector('.top h1').textContent='領収書';
+  document.querySelector('.top p').hidden=true;
+  msg.textContent='Notionのデータで表示しています。デザインを選んで「PDFで保存」を押してください。';
+  // PDF保存時のファイル名になる
+  document.title=['領収書',data.no,data.to].filter(Boolean).join('_');
+}
+setTheme(data.design||store.get('design')||'min');
+const col=data.color?'#'+String(data.color).replace(/^#/,''):store.get('color');
+if(col&&/^#[0-9a-f]{6}$/i.test(col))accent.value=col;
+syncT();render();
+}
+</script>
+</body>
+</html>
