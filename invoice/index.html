@@ -189,9 +189,10 @@ table.keys code{font-weight:600}
     <h3>受け取る項目と、請求書DBのどこから取るか</h3>
     <table class="keys">
       <tr><th>キー</th><th>内容</th><th>Notionの取得元</th></tr>
-      <tr><td><code>type</code></td><td>invoice（請求書）／ receipt（領収書）</td><td>押したリンクで決まる</td></tr>
+      <tr><td><code>type</code></td><td>invoice（請求書）／ receipt（領収書）</td><td>ページ上で切り替え</td></tr>
       <tr><td><code>no</code></td><td>書類番号</td><td>請求書 › 請求書番号</td></tr>
       <tr><td><code>date</code></td><td>請求書は発行日、領収書は領収日</td><td>請求書 › 発行日 ／ 入金日</td></tr>
+      <tr><td><code>paid</code></td><td>入金日（領収書に切り替えたときの領収日）</td><td>請求書 › 入金日</td></tr>
       <tr><td><code>due</code></td><td>お支払期限（請求書のみ）</td><td>請求書 › 支払い期限日</td></tr>
       <tr><td><code>subject</code></td><td>件名（請求書のみ）</td><td>請求書 › 件名</td></tr>
       <tr><td><code>bank</code></td><td>お振込先（請求書のみ、改行可）</td><td>担当者 › 銀行情報</td></tr>
@@ -216,7 +217,7 @@ table.keys code{font-weight:600}
 
 <script>
 {
-const SAMPLE={type:'invoice',no:'C012-20261204-01',date:'2026-12-04',due:'2026-12-31',subject:'Webサイト制作（12月分）',bank:'サンプル銀行 渋谷支店\n普通 1234567 ヤマダデザインジムショ',to:'株式会社サンプル商事',hon:'御中',for:'Webデザイン制作費として',
+const SAMPLE={type:'invoice',no:'C012-20261204-01',date:'2026-12-04',paid:'2026-12-25',due:'2026-12-31',subject:'Webサイト制作（12月分）',bank:'サンプル銀行 渋谷支店\n普通 1234567 ヤマダデザインジムショ',to:'株式会社サンプル商事',hon:'御中',for:'Webデザイン制作費として',
 items:'トップページデザイン~1~180000|下層ページデザイン~4~30000|バナー制作~3~8000',tax:'10',wh:'1',pay:'銀行振込',
 from:'山田デザイン事務所',addr:'〒150-0041\n東京都渋谷区神南1-2-3',tel:'03-0000-0000',mail:'info@example.com',reg:'T1234567890123',seal:'山田',note:'',stamp:'1'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -304,9 +305,20 @@ brand:(d,c)=>`<div class="paper t-brand">
 </div>`};
 
 const accent=document.getElementById('accent');
+const msg=document.getElementById('msg');
+let fromLinkState=false;
+let origType='invoice';
+const view=()=>{
+  if(isInv(data))return data;
+  const paid=origType==='receipt'?data.date:data.paid;
+  return {...data,date:paid||''};
+};
 function render(){
   sheet.style.setProperty('--brand',accent.value);
-  sheet.innerHTML=T[theme](data,calc(data));
+  const v=view();
+  sheet.innerHTML=T[theme](v,calc(v));
+  if(!isInv(data)&&!v.date)msg.textContent='入金日が入っていません。Notionで入金日を入れてから開き直すと、領収日が入ります。';
+  else if(fromLinkState)msg.textContent='Notionのデータで表示しています。請求書・領収書とデザインを選んで「PDFで保存」を押してください。';
   document.getElementById('url').textContent=build(data);
 }
 document.querySelectorAll('.seg button[data-t]').forEach(b=>b.addEventListener('click',()=>{
@@ -317,9 +329,8 @@ const tTax=document.getElementById('tTax'),tWh=document.getElementById('tWh');
 tTax.addEventListener('change',()=>{data.tax=tTax.checked?'10':'0';render()});
 tWh.addEventListener('change',()=>{data.wh=tWh.checked?'1':'0';render()});
 const syncT=()=>{tTax.checked=(parseFloat(data.tax)||0)>0;tWh.checked=data.wh==='1';document.querySelectorAll('#kind button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===(isInv(data)?'invoice':'receipt')))};
-document.querySelectorAll('#kind button').forEach(b=>b.addEventListener('click',()=>{data.type=b.dataset.k;if(b.dataset.k==='receipt'&&!data.for)data.for=data.subject||'';syncT();render();setDocTitle()}));
+document.querySelectorAll('#kind button').forEach(b=>b.addEventListener('click',()=>{data.type=b.dataset.k;if(fromLinkState)document.querySelector('.top h1').textContent=b.dataset.k==='receipt'?'領収書':'請求書';if(b.dataset.k==='receipt'&&!data.for)data.for=data.subject||'';syncT();render();setDocTitle()}));
 const setDocTitle=()=>{document.title=[L(data).t,data.no,data.to].filter(Boolean).join('_')};
-const msg=document.getElementById('msg');
 document.getElementById('pdf').addEventListener('click',()=>{
   try{window.print();msg.textContent='印刷画面で送信先を「PDFに保存」にしてください。開かない場合はブラウザのメニューから印刷してください。'}
   catch(e){msg.textContent='このプレビューでは印刷画面を開けません。GitHub Pagesに置いた版で動きます。'}
@@ -343,10 +354,12 @@ const h=location.hash;
 const fromLink=h.includes('=');
 if(fromLink){
   data={...parse(h)};
+  origType=data.type==='receipt'?'receipt':'invoice';
+  fromLinkState=true;
   document.querySelector('.how').hidden=true;
   document.querySelector('.top h1').textContent=L(data).t;
   document.querySelector('.top p').hidden=true;
-  msg.textContent='Notionのデータで表示しています。デザインを選んで「PDFで保存」を押してください。';
+
   // PDF保存時のファイル名になる
   setDocTitle();
 }
