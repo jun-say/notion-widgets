@@ -46,12 +46,12 @@ Notionの請求書データベースから、デザインされた請求書・�
 
 URL：`https://jun-say.github.io/notion-widgets/invoice/#type=invoice&no=...&to=...&items=...`
 
-- `type=invoice` で請求書（お振込先・お支払期限つき）、`type=receipt` で領収書。
+- `type=invoice` で請求書（お振込先・お支払期限つき）、`type=receipt` で領収書。ページ上でも切り替えでき、領収書の日付は `paid`（入金日）を使います。
 - データはURLの `#` より後ろで渡すため、サーバーには送られません。
 - デザインは3種類（ミニマル／和モダン／ブランド）。前回選んだデザインと色を覚えます。
 - 消費税（`tax`）と源泉徴収（`wh`）に対応。源泉徴収は10.21%、100万円を超える部分は20.42%で、1円未満は切り捨て。
 - リンクなしで開くと、サンプルデータと受け取れる項目の一覧が表示されます。
 
-主な項目：`type` `no` `date` `due` `to` `hon` `subject` `for` `items`（行は `|`、品名・数量・単価は `~` で区切る）`tax` `wh` `whbase` `from` `addr` `tel` `mail` `reg` `bank` `seal` `sealimg` `note` `pay` `stamp` `design` `color`
+主な項目：`type` `no` `date` `paid` `due` `to` `hon` `subject` `for` `items`（行は `|`、品名・数量・単価は `~` で区切る）`tax` `wh` `whbase` `from` `addr` `tel` `mail` `reg` `bank` `seal` `sealimg` `note` `pay` `stamp` `design` `color`
 
 天気データ：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）
